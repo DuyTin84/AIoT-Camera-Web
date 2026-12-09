@@ -5,7 +5,7 @@ const handleMessage = require("./mqtt-message.handler.js");
 function connectMqtt() {
   const url = `${env.mqtt.protocol}://${env.mqtt.host}:${env.mqtt.port}`;
 
-  console.log("[MQTT] Connecting to:", url);
+  //console.log("[MQTT] Connecting to:", url);
 
   const client = mqtt.connect(url, {
     username: env.mqtt.username || undefined,

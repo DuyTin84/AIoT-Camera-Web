@@ -2,7 +2,10 @@ const { MQTT_TYPES } = require("../../constants/mqtt.constants.js");
 
 const handleDeviceStatus = require("./handlers/device-status.handler.js");
 
-function handleMessage(topic, message) {
+async function handleMessage(topic, message, packet) {
+  //Ghi nhan ngay thoi diem nhan message
+  const receivedAt = new Date();
+
   try {
     // 1. Chuyển đổi JSON
     const data = JSON.parse(message.toString());
@@ -17,10 +20,21 @@ function handleMessage(topic, message) {
       return;
     }
 
-    // 4. Phân loại message
+    //4. Kiem tra trang thai message
+    if (data.status !== "success") {
+      console.warn("[MQTT] Unsuccessful message");
+      return;
+    }
+
+    // 5. Phân loại và xử lý message
     switch (data.type) {
       case MQTT_TYPES.DEVICE_STATUS:
-        handleDeviceStatus(cameraCode, data.content);
+        handleDeviceStatus(
+          cameraCode,
+          data.content,
+          receivedAt,
+          packet?.retain === true,
+        );
         break;
 
       default:
