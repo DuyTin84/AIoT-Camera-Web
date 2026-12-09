@@ -1,0 +1,57 @@
+const deviceService = require("./device.service.js");
+
+const {
+  success,
+  paginated,
+} = require("../../core/response/api-response.helper.js");
+
+const { getMqttStatus } = require("../../infrastructure/mqtt/mqtt.service.js");
+
+function isMqttReady() {
+  const mqttStatus = getMqttStatus();
+
+  return mqttStatus.connected && mqttStatus.subscribed;
+}
+
+//1. Lay danh sach camera
+async function getDevices(req, res, next) {
+  try {
+    const data = await deviceService.getDevices(isMqttReady());
+
+    return success(res, data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+//2. Lay chi tiet camera
+async function getDeviceDetail(req, res, next) {
+  try {
+    const { id } = req.params;
+    const data = await deviceService.getDeviceDetail(id, isMqttReady());
+
+    return success(res, data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+//3. Lay lich su telemetry cua camera
+async function getDeviceTelemetry(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { page, limit } = req.validatedQuery;
+
+    const result = await deviceService.getDeviceTelemetry(id, page, limit);
+
+    return paginated(res, result.data, result.pagination);
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = {
+  getDevices,
+  getDeviceDetail,
+  getDeviceTelemetry,
+};

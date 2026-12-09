@@ -1,7 +1,27 @@
 const express = require("express");
 
-const app = express();
+const requestId = require("./middlewares/request-id.middleware.js");
 
+const errorHandler = require("./middlewares/error-handler.middleware.js");
+
+const deviceRouter = require("./modules/device/device.router.js");
+
+const { NotFoundError } = require("./core/errors/index.js");
+
+const app = express();
+//1. Middleware dung chung cho tat ca cac route
+app.use(requestId);
 app.use(express.json());
+
+//2. Dang ky cac router
+app.use("/api/devices", deviceRouter);
+
+//3. Xử lý URL không tồn tại
+app.use((req, res, next) => {
+  next(new NotFoundError("Route not found"));
+});
+
+// 4. Xử lý lỗi tập trung
+app.use(errorHandler);
 
 module.exports = app;

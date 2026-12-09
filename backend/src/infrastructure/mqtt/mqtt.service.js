@@ -51,7 +51,7 @@ function connectMqtt() {
           return;
         }
 
-        isSubscribed = client.connected;
+        isSubscribed = client.connected; //client.connected tra ve true neu dang ket noi voi broker, false neu dang ngat ket noi
 
         console.log("[MQTT] Subscribed:", granted);
       },
