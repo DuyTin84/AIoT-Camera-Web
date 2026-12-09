@@ -1,11 +1,11 @@
 const env = require("./config/env.config.js");
 const app = require("./app.js");
-const Device = require("./models/device.model.js");
-const DeviceStatus = require("./models/device-status.model.js");
+const Device = require("./modules/device/device.model.js");
+const DeviceStatus = require("./modules/device/device-status.model.js");
 
 const connectDB = require("./config/db.config.js");
 
-const { connectMqtt } = require("./services/mqtt/mqtt.service.js");
+const { connectMqtt } = require("./infrastructure/mqtt/mqtt.service.js");
 
 async function startServer() {
   try {

@@ -1,6 +1,6 @@
-const { MQTT_TYPES } = require("../../constants/mqtt.constants.js");
+const { MQTT_TYPES } = require("./mqtt.constants.js");
 
-const handleDeviceStatus = require("./handlers/device-status.handler.js");
+const handleDeviceStatus = require("../../modules/device/device-status.handler.js");
 
 async function handleMessage(topic, message, packet) {
   //Ghi nhan ngay thoi diem nhan message
