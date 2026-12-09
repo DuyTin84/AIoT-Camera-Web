@@ -2,6 +2,12 @@ const mqtt = require("mqtt");
 const env = require("../../config/env.config.js");
 const handleMessage = require("./mqtt-message.handler.js");
 
+//Trang thai ket noi MQTT
+let isConnected = false; //Đã kết nối với Broker hay chưa
+let isSubscribed = false; //Đã đăng ký Topic thành công hay chưa
+let reconnectAttempts = 0; //Số lần thử kết nối lại trong đợt gián đoạn hiện tại
+let hasConnected = false; //Đã từng kết nối thành công kể từ khi Backend khởi động hay chưa
+
 function connectMqtt() {
   const url = `${env.mqtt.protocol}://${env.mqtt.host}:${env.mqtt.port}`;
 
@@ -20,8 +26,19 @@ function connectMqtt() {
 
   //1. Ket noi thanh cong
   client.on("connect", () => {
-    console.log("[MQTT] Connected:", url);
+    isConnected = true;
+    isSubscribed = false;
 
+    if (hasConnected) {
+      console.log("[MQTT] Reconnected Successfully");
+    } else {
+      console.log("[MQTT] Connected:", url);
+    }
+
+    hasConnected = true;
+    reconnectAttempts = 0;
+
+    //Dang ky topic sau moi lan ket noi
     client.subscribe(
       env.mqtt.topic,
       { qos: env.mqtt.qos },
@@ -33,6 +50,8 @@ function connectMqtt() {
           );
           return;
         }
+
+        isSubscribed = client.connected;
 
         console.log("[MQTT] Subscribed:", granted);
       },
@@ -48,15 +67,28 @@ function connectMqtt() {
 
   //3. Dang ket noi lai
   client.on("reconnect", () => {
-    console.log("[MQTT] Reconnecting...");
+    reconnectAttempts++;
+
+    console.warn(`[MQTT] Reconnecting... (Attempt ${reconnectAttempts})`);
   });
 
   //4. Mat ket noi
   client.on("close", () => {
+    isConnected = false;
+    isSubscribed = false;
+
     console.log("[MQTT] Connection closed");
   });
 
-  //5. Xay ra loi
+  //5. MQTT Client chuyen sang trang thai offline
+  client.on("offline", () => {
+    isConnected = false;
+    isSubscribed = false;
+
+    console.warn("[MQTT] Client is offline");
+  });
+
+  //6. Xay ra loi
   client.on("error", (error) => {
     console.error("[MQTT] Error:", {
       message: error.message,
@@ -69,4 +101,13 @@ function connectMqtt() {
   return client;
 }
 
-module.exports = { connectMqtt };
+//Lay trang thai hien tai cua MQTT
+function getMqttStatus() {
+  return {
+    connected: isConnected,
+    subscribed: isSubscribed,
+    reconnectAttempts,
+  };
+}
+
+module.exports = { connectMqtt, getMqttStatus };

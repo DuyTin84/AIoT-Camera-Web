@@ -1,8 +1,6 @@
-const {
-  validateDeviceStatus,
-} = require("../../validations/mqtt.validation.js");
+const { validateDeviceStatus } = require("./device-status.validation.js");
 
-const { saveDeviceStatus } = require("./device-event.service.js");
+const { saveDeviceStatus } = require("./device-status.service.js");
 
 async function handleDeviceStatus(cameraCode, content, receivedAt, isRetained) {
   for (camera of content) {
