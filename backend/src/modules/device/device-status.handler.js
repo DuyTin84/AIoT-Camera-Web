@@ -3,7 +3,7 @@ const { validateDeviceStatus } = require("./device-status.validation.js");
 const { saveDeviceStatus } = require("./device-status.service.js");
 
 async function handleDeviceStatus(cameraCode, content, receivedAt, isRetained) {
-  for (camera of content) {
+  for (const camera of content) {
     //1. Kiem tra du lieu
     const result = validateDeviceStatus(cameraCode, camera);
 
