@@ -17,7 +17,7 @@ function validate(schema, source = "query", statusCode = 422) {
     if (error) {
       //ID sai định dạng
       if (statusCode === 400) {
-        return next(new BadRequestError("Invalid device ID format"));
+        return next(new BadRequestError("Invalid request parameters"));
       }
 
       //Validation thong thuong

@@ -6,6 +6,7 @@ class AppError extends Error {
   constructor(message, statusCode, errorCode, errors = []) {
     super(message); //Bắt buộc gọi trong constructor của class con trước khi dùng this; gán this.message cho lỗi.
 
+    this.name = this.constructor.name; //Gán tên class con cho thuộc tính name của lỗi (ví dụ: "BadRequestError", "NotFoundError")
     this.statusCode = statusCode; //Mã HTTP (ví dụ 400, 404, 422)
     this.errorCode = errorCode; //Mã lỗi chuẩn hóa từ ERROR_CODES (ví dụ "BAD_REQUEST", "NOT_FOUND")
     this.errors = errors; //errors = []: Mặc định là mảng rỗng, dùng khi cần trả kèm danh sách chi tiết từng trường bị lỗi

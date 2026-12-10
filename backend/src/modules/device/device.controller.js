@@ -27,7 +27,7 @@ async function getDevices(req, res, next) {
 //2. Lay chi tiet camera
 async function getDeviceDetail(req, res, next) {
   try {
-    const { id } = req.params;
+    const { id } = req.validated.params;
     const data = await deviceService.getDeviceDetail(id, isMqttReady());
 
     return success(res, data);
@@ -39,8 +39,8 @@ async function getDeviceDetail(req, res, next) {
 //3. Lay lich su telemetry cua camera
 async function getDeviceTelemetry(req, res, next) {
   try {
-    const { id } = req.params;
-    const { page, limit } = req.validatedQuery;
+    const { id } = req.validated.params;
+    const { page, limit } = req.validated.query;
 
     const result = await deviceService.getDeviceTelemetry(id, page, limit);
 

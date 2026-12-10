@@ -3,10 +3,7 @@ const DeviceStatus = require("./device-status.model.js");
 
 const { DEVICE_STATUS, DEVICE_TIMEOUT_MS } = require("./device.constants.js");
 
-const {
-  BadRequestError,
-  NotFoundError,
-} = require("../../core/errors/index.js");
+const { NotFoundError } = require("../../core/errors/index.js");
 
 //1. Tinh toan trang thai thiet bi
 function calculateDeviceStatus(lastSeenAt, mqttReady = true, now = Date.now()) {
@@ -37,9 +34,9 @@ function calculateDeviceStatus(lastSeenAt, mqttReady = true, now = Date.now()) {
 
 //2. Tim camera theo ID
 async function findDeviceById(id) {
-  if (!/^[a-fA-F0-9]{24}$/.test(id)) {
-    throw new BadRequestError("Invalid device ID format");
-  }
+  // if (!/^[a-fA-F0-9]{24}$/.test(id)) {
+  //   throw new BadRequestError("Invalid device ID format");
+  // }
 
   const device = await Device.findById(id).lean(); //.lean() trả về một plain JavaScript object thuần
 
