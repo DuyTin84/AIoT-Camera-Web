@@ -1,6 +1,10 @@
-const { validateDeviceStatus } = require("./device-status.validation.js");
+const {
+  validateDeviceStatus,
+} = require("../validations/device-status.validation.js");
 
-const { saveDeviceStatus } = require("./device-status.service.js");
+const {
+  saveDeviceStatus,
+} = require("../../../modules/device/services/device-status.service.js");
 
 async function handleDeviceStatus(cameraCode, content, receivedAt, isRetained) {
   for (const camera of content) {

@@ -1,9 +1,12 @@
-const Device = require("./device.model.js");
-const DeviceStatus = require("./device-status.model.js");
+const Device = require("../models/device.model.js");
+const DeviceStatus = require("../models/device-status.model.js");
 
-const { DEVICE_STATUS, DEVICE_TIMEOUT_MS } = require("./device.constants.js");
+const {
+  DEVICE_STATUS,
+  DEVICE_TIMEOUT_MS,
+} = require("../constants/device.constants.js");
 
-const { NotFoundError } = require("../../core/errors/index.js");
+const { NotFoundError } = require("../../../core/errors/index.js");
 
 //1. Tinh toan trang thai thiet bi
 function calculateDeviceStatus(lastSeenAt, mqttReady = true, now = Date.now()) {

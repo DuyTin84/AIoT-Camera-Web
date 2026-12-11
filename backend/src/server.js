@@ -1,7 +1,7 @@
 const env = require("./config/env.config.js");
 const app = require("./app.js");
-const Device = require("./modules/device/device.model.js");
-const DeviceStatus = require("./modules/device/device-status.model.js");
+// const Device = require("./modules/device/device.model.js");
+// const DeviceStatus = require("./modules/device/device-status.model.js");
 
 const connectDB = require("./config/db.config.js");
 
@@ -12,7 +12,7 @@ async function startServer() {
     //1. Connect to MongoDB
     await connectDB();
     //2. Khoi tao Model va index
-    await Promise.all([Device.init(), DeviceStatus.init()]);
+    // await Promise.all([Device.init(), DeviceStatus.init()]);
 
     console.log("[DATABASE] Models initialized");
     //3. Start the server

@@ -4,7 +4,7 @@ const requestId = require("./middlewares/request-id.middleware.js");
 
 const errorHandler = require("./middlewares/error-handler.middleware.js");
 
-const deviceRouter = require("./modules/device/device.router.js");
+const deviceRouter = require("./modules/device/routers/device.router.js");
 
 const { NotFoundError } = require("./core/errors/index.js");
 

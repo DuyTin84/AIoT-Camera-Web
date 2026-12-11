@@ -1,5 +1,5 @@
-const Device = require("./device.model.js");
-const DeviceStatus = require("./device-status.model.js");
+const Device = require("../models/device.model.js");
+const DeviceStatus = require("../models/device-status.model.js");
 
 async function saveDeviceStatus(camera, receivedAt, isRetained = false) {
   //1. Tim hoac tao camera

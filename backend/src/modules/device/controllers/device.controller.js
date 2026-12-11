@@ -1,11 +1,13 @@
-const deviceService = require("./device.service.js");
+const deviceService = require("../services/device.service.js");
 
 const {
   success,
   paginated,
-} = require("../../core/response/api-response.helper.js");
+} = require("../../../core/response/api-response.helper.js");
 
-const { getMqttStatus } = require("../../infrastructure/mqtt/mqtt.service.js");
+const {
+  getMqttStatus,
+} = require("../../../infrastructure/mqtt/mqtt.service.js");
 
 function isMqttReady() {
   const mqttStatus = getMqttStatus();

@@ -1,13 +1,13 @@
 const express = require("express");
 
-const deviceController = require("./device.controller.js");
+const deviceController = require("../controllers/device.controller.js");
 
-const validate = require("../../middlewares/validate.middleware.js");
+const validate = require("../../../middlewares/validate.middleware.js");
 
 const {
   deviceIdSchema,
   telemetryQuerySchema,
-} = require("./device.validation.js");
+} = require("../validations/device.validation.js");
 
 const router = express.Router();
 
