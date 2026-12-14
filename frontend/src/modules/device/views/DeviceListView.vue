@@ -4,6 +4,9 @@ import { ref, onMounted } from "vue";
 import { getDevices } from "../services/device.api.js";
 import { errorMessage } from "../../../services/api.js";
 
+import DeviceSummary from "../components/DeviceSummary.vue";
+import DeviceTable from "../components/DeviceTable.vue";
+
 const devices = ref([]); //Lưu danh sách camera
 const loading = ref(false); //Quản lý trạng thái tải dữ liệu
 const error = ref(""); //Lưu thông báo lỗi nếu có
@@ -31,37 +34,82 @@ onMounted(() => {
 </script>
 
 <template>
-  <section>
-    <h1>Danh sách camera</h1>
+  <section class="device-page">
+    <div class="page-header">
+      <div>
+        <h1>Danh sách camera</h1>
 
-    <p v-if="loading">Đang tải dữ liệu...</p>
-
-    <p v-else-if="error">{{ error }}</p>
-
-    <p v-else-if="devices.length === 0">Không có camera nào.</p>
-
-    <div v-else>
-      <div v-for="device in devices" :key="device._id" class="device-card">
-        <h3>{{ device.name }}</h3>
-
-        <p>Mã camera: {{ device.cameraCode }}</p>
-
-        <p>Vị trí: {{ device.location }}</p>
-
-        <p>Trạng thái: {{ device.status }}</p>
-
-        <RouterLink :to="`/devices/${device._id}`">Xem chi tiết</RouterLink>
+        <p>Giám sát trạng thái hoạt động của thiết bị</p>
       </div>
+
+      <button class="refresh-button" :disabled="loading" @click="fetchDevices">
+        {{ loading ? "Đang tải..." : "Làm mới" }}
+      </button>
     </div>
+
+    <!--Loading-->
+    <div v-if="loading" class="state-box">Đang tải dữ liệu...</div>
+
+    <!--Error-->
+    <div v-else-if="error" class="state-box error-box">{{ error }}</div>
+
+    <!--Dữ liệu-->
+    <template v-else>
+      <DeviceSummary :devices="devices" />
+      <div v-if="devices.length === 0" class="state-box">
+        Không có camera nào.
+      </div>
+      <DeviceTable v-else :devices="devices" />
+    </template>
   </section>
 </template>
 
 <style scoped>
-.device-card {
-  margin-top: 16px;
-  padding: 20px;
+.device-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.page-header p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.refresh-button {
+  padding: 10px 18px;
+  color: white;
+  background: #2563eb;
+  border: none;
+  border-radius: 6px;
+}
+
+.refresh-button:hover {
+  background: #1d4ed8;
+}
+
+.refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.state-box {
+  padding: 32px;
+  text-align: center;
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
+}
+
+.error-box {
+  color: #b91c1c;
 }
 </style>

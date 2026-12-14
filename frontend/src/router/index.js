@@ -17,12 +17,12 @@ const routes = [
       },
       {
         path: "devices",
-        name: "devices-list",
+        name: "device-list",
         component: DeviceListView,
       },
       {
         path: "devices/:id",
-        name: "devices-detail",
+        name: "device-detail",
         component: DeviceDetailView,
         props: true, //chuyển id từ URL thành Prop của Component chi tiết
       },
