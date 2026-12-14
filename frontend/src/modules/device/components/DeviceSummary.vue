@@ -60,7 +60,7 @@ const summary = computed(() => {
 
 .summary-card {
   background: white;
-  padding: 20px;
+  padding: 15px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }

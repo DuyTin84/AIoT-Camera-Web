@@ -5,7 +5,11 @@ import { getDeviceDetail, getDeviceTelemetry } from "../services/device.api.js";
 
 import { errorMessage } from "../../../services/api.js";
 
-import { formatDateTime } from "../../../utils/date.util.js";
+import DeviceInfo from "../components/DeviceInfo.vue";
+import TelemetrySummary from "../components/TelemetrySummary.vue";
+import TelemetryTable from "../components/TelemetryTable.vue";
+
+import AppPagination from "../../../components/common/AppPagination.vue";
 
 const props = defineProps({
   id: {
@@ -14,100 +18,229 @@ const props = defineProps({
   },
 });
 
+//Du lieu
 const device = ref(null); //Lưu thông tin chi tiết của camera
 const telemetry = ref([]); //Lưu thông tin telemetry của camera
 const pagination = ref(null); //Lưu thông tin phân trang của telemetry
 
-const loading = ref(false); //Quản lý trạng thái tải dữ liệu
-const error = ref(""); //Lưu thông báo lỗi nếu có
+//Phan trang
+const page = ref(1); //Trang hiện tại
+const limit = ref(10); //Số bản ghi trên mỗi trang
 
+//Trạng thái
+const loadingDevice = ref(true); //Quản lý trạng thái tải dữ liệu chi tiết của camera
+const loadingTelemetry = ref(true); //Quản lý trạng thái tải dữ liệu telemetry của camera
+
+const deviceError = ref(""); //Lưu thông báo lỗi khi tải dữ liệu chi tiết của camera
+const telemetryError = ref(""); //Lưu thông báo lỗi khi tải dữ liệu telemetry của camera
+
+//Dung de kich hoat hoac lam moi du lieu
+const refreshKey = ref(0); //Khi giá trị của refreshKey thay đổi, sẽ kích hoạt việc tải lại dữ liệu
+
+//1. Lay thong tin chi tiet cua camera
 async function fetchDevice(id, signal) {
-  loading.value = true;
-  error.value = "";
+  loadingDevice.value = true;
+  deviceError.value = "";
   device.value = null; //Đặt lại giá trị của device khi bắt đầu tải dữ liệu mới
-  telemetry.value = []; //Đặt lại giá trị của telemetry khi bắt đầu tải dữ liệu mới
-  pagination.value = null; //Đặt lại giá trị của pagination khi bắt đầu tải dữ liệu mới
 
   try {
-    const detailResult = await getDeviceDetail(id, { signal });
+    const result = await getDeviceDetail(id, { signal });
 
-    const telemetryResult = await getDeviceTelemetry(id, 1, 20, { signal });
+    // const telemetryResult = await getDeviceTelemetry(id, 1, 20, { signal });
 
     if (signal.aborted) return; //Nếu request bị hủy, không cập nhật state
 
-    device.value = detailResult.data; //Cập nhật thông tin chi tiết của camera
-    telemetry.value = telemetryResult.data; //Cập nhật thông tin telemetry của camera
-    pagination.value = telemetryResult.pagination; //Cập nhật thông tin phân trang của telemetry
+    device.value = result.data; //Cập nhật thông tin chi tiết của camera
   } catch (err) {
     if (!signal.aborted) {
       //Nếu request không bị hủy, cập nhật thông báo lỗi
-      error.value = errorMessage(err);
+      deviceError.value = errorMessage(err);
     }
   } finally {
     if (!signal.aborted) {
       //Chỉ cập nhật trạng thái loading nếu request không bị hủy
-      loading.value = false;
+      loadingDevice.value = false;
     }
   }
 }
 
+//2. Lay lich su telemetry cua camera
+async function fetchTelemetry(id, signal) {
+  loadingTelemetry.value = true;
+  telemetryError.value = "";
+  telemetry.value = []; //Đặt lại giá trị của telemetry khi bắt đầu tải dữ liệu mới
+
+  try {
+    const result = await getDeviceTelemetry(id, page.value, limit.value, {
+      signal,
+    });
+
+    if (signal.aborted) return; //Nếu request bị hủy, không cập nhật state
+
+    telemetry.value = result.data; //Cập nhật thông tin telemetry của camera
+    pagination.value = result.pagination; //Cập nhật thông tin phân trang
+  } catch (err) {
+    if (!signal.aborted) {
+      //Nếu request không bị hủy, cập nhật thông báo lỗi
+      telemetryError.value = errorMessage(err);
+    }
+  } finally {
+    if (!signal.aborted) {
+      //Chỉ cập nhật trạng thái loading nếu request không bị hủy
+      loadingTelemetry.value = false;
+    }
+  }
+}
+
+//3. Tha doi trang
+function handlePageChange(newPage) {
+  page.value = newPage; //Cập nhật trang hiện tại
+}
+
+//4. Lam moi du lieu
+function refreshData() {
+  refreshKey.value++; //Khi giá trị của refreshKey thay đổi, sẽ kích hoạt việc tải lại dữ liệu
+}
+
+//5. Reset phan trang khi chuyen qua camera khac
 watch(
   () => props.id,
-  (id, oldId, onCleanup) => {
-    const controller = new AbortController(); //Tạo một controller mới để quản lý request hiện tại
-
-    onCleanup(() => controller.abort()); //Khi props.id thay đổi hoặc component bị hủy, hủy request hiện tại
-    fetchDevice(id, controller.signal);
+  () => {
+    page.value = 1; //Khi props.id thay đổi, đặt lại trang hiện tại về 1
+    pagination.value = null; //Đặt lại thông tin phân trang
   },
-  { immediate: true }, //Chay ngay khi component được gắn vào DOM hoặc khi props.id thay đổi
+  { flush: "sync" }, //Đảm bảo rằng việc đặt lại trang và phân trang diễn ra trước khi fetchTelemetry được gọi
+);
+
+//6. Theo doi ID camnera va yeu cau lam moi
+watch(
+  [() => props.id, refreshKey],
+  ([id], oldValues, onCleanup) => {
+    const controller = new AbortController(); //Tạo một controller để quản lý việc hủy request
+
+    onCleanup(() => {
+      controller.abort(); //Khi component bị hủy hoặc ID camera thay đổi, hủy request hiện tại
+    });
+
+    fetchDevice(id, controller.signal); //Gọi hàm fetchDevice với signal từ controller
+  },
+  { immediate: true },
+);
+
+//7. Theo doi phan trang va ID camera
+watch(
+  [() => props.id, page, limit, refreshKey],
+  ([id], oldValues, onCleanup) => {
+    const controller = new AbortController(); //Tạo một controller để quản lý việc hủy request
+
+    onCleanup(() => {
+      controller.abort(); //Khi component bị hủy hoặc ID camera thay đổi, hủy request hiện tại
+    });
+
+    fetchTelemetry(id, controller.signal); //Gọi hàm fetchTelemetry với signal từ controller
+  },
+  { immediate: true },
 );
 </script>
 
 <template>
-  <section>
+  <section class="device-detail">
     <RouterLink to="/devices">Quay lại danh sách</RouterLink>
 
-    <p v-if="loading">Đang tải dữ liệu...</p>
+    <div class="page-header">
+      <h1>Chi tiết camera</h1>
 
-    <p v-else-if="error" class="error">{{ error }}</p>
-
-    <div v-else-if="device">
-      <h2>{{ device.name }}</h2>
-
-      <p>Mã camera: {{ device.cameraCode }}</p>
-
-      <p>Trạng thái: {{ device.status }}</p>
-
-      <p>Last Seen: {{ formatDateTime(device.lastSeenAt) }}</p>
-
-      <h2>Telemetry mới nhất</h2>
-
-      <div v-if="device.latestTelemetry">
-        <p>Nhiệt độ: {{ device.latestTelemetry.temperature }}</p>
-
-        <p>CPU: {{ device.latestTelemetry.cpuUsage }}</p>
-
-        <p>RAM: {{ device.latestTelemetry.memoryUsage }}</p>
-
-        <p>
-          Thời gian: {{ formatDateTime(device.latestTelemetry.recordedAt) }}
-        </p>
-      </div>
-
-      <p v-else>Chưa có telemetry.</p>
-
-      <h2>Lịch sử telemetry</h2>
-
-      <p v-if="pagination">Tổng số bản ghi: {{ pagination.total }}</p>
-
-      <p v-if="telemetry.length === 0">Chưa có lịch sử telemetry.</p>
-
-      <div v-for="item in telemetry" :key="item._id">
-        <p>Nhiệt độ: {{ item.temperature }}</p>
-        <p>CPU: {{ item.cpuUsage }}</p>
-        <p>RAM: {{ item.memoryUsage }}</p>
-        <p>Thời gian: {{ formatDateTime(item.recordedAt) }}</p>
-      </div>
+      <button
+        class="refresh-button"
+        :disabled="loadingDevice || loadingTelemetry"
+        @click="refreshData"
+      >
+        Làm mới
+      </button>
     </div>
+
+    <!-- Thông tin camera -->
+    <div v-if="loadingDevice" class="state-box">
+      Đang tải thông tin camera...
+    </div>
+
+    <div v-else-if="deviceError" class="state-box error-box">
+      {{ deviceError }}
+    </div>
+
+    <template v-else-if="device">
+      <DeviceInfo :device="device" />
+
+      <TelemetrySummary :telemetry="device.latestTelemetry" />
+
+      <!-- Lịch sử telemetry -->
+      <section>
+        <h2>Lịch sử telemetry</h2>
+        <div v-if="loadingTelemetry" class="state-box">
+          Đang tải lịch sử telemetry...
+        </div>
+
+        <div v-else-if="telemetryError" class="state-box error-box">
+          {{ telemetryError }}
+        </div>
+
+        <TelemetryTable v-else :telemetry="telemetry" />
+
+        <AppPagination
+          v-if="pagination && !telemetryError"
+          :page="page"
+          :total-pages="pagination.totalPages"
+          :total="pagination.total"
+          :disabled="loadingTelemetry"
+          @change="handlePageChange"
+        />
+      </section>
+    </template>
   </section>
 </template>
+
+<style scoped>
+.device-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.refresh-button {
+  background: #2563eb;
+  color: white;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 6px;
+}
+
+.refresh-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.section-title {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+
+.state-box {
+  background: white;
+  border: 1px solid #e2e8f0;
+  padding: 24px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.error-box {
+  color: #b91c1c;
+}
+</style>

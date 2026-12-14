@@ -19,7 +19,7 @@ export async function getDeviceDetail(id, config = {}) {
 export async function getDeviceTelemetry(
   id,
   page = 1,
-  limit = 20,
+  limit = 10,
   config = {},
 ) {
   const response = await api.get(`/devices/${id}/telemetry`, {

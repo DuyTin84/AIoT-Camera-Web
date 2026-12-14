@@ -39,7 +39,7 @@ onMounted(() => {
       <div>
         <h1>Danh sách camera</h1>
 
-        <p>Giám sát trạng thái hoạt động của thiết bị</p>
+        <!-- <p>Giám sát trạng thái hoạt động của thiết bị</p> -->
       </div>
 
       <button class="refresh-button" :disabled="loading" @click="fetchDevices">
@@ -68,7 +68,7 @@ onMounted(() => {
 .device-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 15px;
 }
 
 .page-header {
@@ -85,7 +85,7 @@ onMounted(() => {
 }
 
 .refresh-button {
-  padding: 10px 18px;
+  padding: 8px 18px;
   color: white;
   background: #2563eb;
   border: none;
