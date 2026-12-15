@@ -1,15 +1,48 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 
 import { getDevices } from "../services/device.api.js";
 import { errorMessage } from "../../../services/api.js";
 
 import DeviceSummary from "../components/DeviceSummary.vue";
+import DeviceFilter from "../components/DeviceFilter.vue";
 import DeviceTable from "../components/DeviceTable.vue";
 
 const devices = ref([]); //Lưu danh sách camera
 const loading = ref(false); //Quản lý trạng thái tải dữ liệu
 const error = ref(""); //Lưu thông báo lỗi nếu có
+
+const keyword = ref(""); // Từ khóa tìm theo tên hoặc mã camera
+const selectedStatus = ref("all"); // Trạng thái lọc: all | online | offline | unknown
+
+const filteredDevices = computed(() => {
+  const normalizedKeyword = keyword.value.trim().toLowerCase();
+
+  return devices.value.filter((device) => {
+    const matchesStatus =
+      selectedStatus.value === "all" || device.status === selectedStatus.value;
+
+    if (!matchesStatus) {
+      return false;
+    }
+
+    if (!normalizedKeyword) {
+      return true;
+    }
+
+    const name = (device.name || "").toLowerCase();
+    const cameraCode = (device.cameraCode || "").toLowerCase();
+
+    return (
+      name.includes(normalizedKeyword) || cameraCode.includes(normalizedKeyword)
+    );
+  });
+});
+
+function resetFilters() {
+  keyword.value = "";
+  selectedStatus.value = "all";
+}
 
 async function fetchDevices() {
   loading.value = true;
@@ -18,7 +51,7 @@ async function fetchDevices() {
   try {
     const result = await getDevices();
 
-    devices.value = result.data; //Truy cập hoặc cập nhật giá trị của ref trong JavaScript
+    devices.value = result.data || []; //Truy cập hoặc cập nhật giá trị của ref trong JavaScript
   } catch (err) {
     error.value = errorMessage(err);
   } finally {
@@ -59,7 +92,32 @@ onMounted(() => {
       <div v-if="devices.length === 0" class="state-box">
         Không có camera nào.
       </div>
-      <DeviceTable v-else :devices="devices" />
+
+      <template v-else>
+        <DeviceFilter
+          v-model:keyword="keyword"
+          v-model:status="selectedStatus"
+          :total-count="devices.length"
+          :filtered-count="filteredDevices.length"
+          @reset="resetFilters"
+        />
+
+        <div
+          v-if="filteredDevices.length === 0"
+          class="state-box empty-filter-box"
+        >
+          <p>Không có camera nào phù hợp với bộ lọc.</p>
+
+          <button
+            type="button"
+            class="clear-filter-button"
+            @click="resetFilters"
+          >
+            Xóa bộ lọc
+          </button>
+        </div>
+        <DeviceTable v-else :devices="filteredDevices" />
+      </template>
     </template>
   </section>
 </template>
@@ -111,5 +169,31 @@ onMounted(() => {
 
 .error-box {
   color: #b91c1c;
+}
+
+.empty-filter-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #475569;
+}
+
+.empty-filter-box p {
+  margin: 0;
+}
+
+.clear-filter-button {
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.clear-filter-button:hover {
+  background: #f1f5f9;
 }
 </style>

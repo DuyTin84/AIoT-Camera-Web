@@ -92,7 +92,7 @@ async function fetchTelemetry(id, signal) {
   }
 }
 
-//3. Tha doi trang
+//3. Thay doi trang
 function handlePageChange(newPage) {
   page.value = newPage; //Cập nhật trang hiện tại
 }
@@ -174,7 +174,7 @@ watch(
       <TelemetrySummary :telemetry="device.latestTelemetry" />
 
       <!-- Lịch sử telemetry -->
-      <section>
+      <section class="section-title">
         <h2>Lịch sử telemetry</h2>
         <div v-if="loadingTelemetry" class="state-box">
           Đang tải lịch sử telemetry...

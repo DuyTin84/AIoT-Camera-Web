@@ -1,6 +1,6 @@
 <template>
   <header class="app-header">
-    <h3 class="title">Hệ thống giám sát camera</h3>
+    <h3 class="title">Hệ thống Quản lý camera</h3>
   </header>
 </template>
 
