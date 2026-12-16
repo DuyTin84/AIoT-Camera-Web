@@ -1,9 +1,26 @@
+<script setup>
+defineProps({
+  isOpen: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["close"]);
+</script>
+
 <template>
-  <aside class="sidebar">
-    <h2 class="brand">AIoT Camera</h2>
+  <aside class="sidebar" :class="{ 'sidebar--open': isOpen }">
+    <div class="sidebar-header">
+      <h2 class="brand">AIoT Camera</h2>
+
+      <button type="button" class="close-btn" @click="emit('close')">x</button>
+    </div>
 
     <nav class="navigation">
-      <RouterLink to="/devices">Danh sách camera</RouterLink>
+      <RouterLink to="/devices" @click="emit('close')"
+        >Danh sách camera</RouterLink
+      >
       <!-- <RouterLink to="/about">About</RouterLink>
       <RouterLink to="/contact">Contact</RouterLink> -->
     </nav>
@@ -17,9 +34,29 @@
   padding: 24px 16px;
 }
 
+.sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  /* padding-bottom: 8px;
+  border-bottom: 1px solid #949494; */
+}
+
 .brand {
   font-size: 20px;
-  margin-bottom: 32px;
+  /* margin-bottom: 32px; */
+}
+
+.close-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  /*border: 1px solid #cbd5e1;
+  border-radius: 6px;*/
+  cursor: pointer;
+  padding: 4px 8px;
 }
 
 .navigation a {
@@ -34,5 +71,26 @@
 .navigation a.router-link-active {
   color: white;
   background: #2563eb;
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed; /*Cho phep sidebar co vi tri tuyet doi tren mobile */
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    transform: translateX(-100%); /*An sidebar mac dinh tren mobile */
+    transition: transform 0.25s ease; /*Them hieu ung chuyen dong khi hien thi sidebar */
+    z-index: 50;
+  }
+
+  .sidebar.sidebar--open {
+    transform: translateX(0); /*Hien thi sidebar khi isOpen = true */
+  }
+
+  .close-btn {
+    display: block; /*Hien thi nut dong sidebar tren mobile */
+  }
 }
 </style>

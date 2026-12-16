@@ -42,6 +42,7 @@ const emit = defineEmits(["action"]);
     <p v-if="message" class="state-box__message">{{ message }}</p>
 
     <button
+      type="button"
       v-if="actionText"
       class="state-box__action"
       :disabled="actionDisabled"
@@ -102,7 +103,7 @@ const emit = defineEmits(["action"]);
   color: #b91c1c;
 }
 
-.state-box__button {
+.state-box__action {
   margin-top: 4px;
   padding: 8px 16px;
   border: 1px solid #cbd5e1;
@@ -114,21 +115,21 @@ const emit = defineEmits(["action"]);
   cursor: pointer;
 }
 
-.state-box__button:hover:not(:disabled) {
+.state-box__action:hover:not(:disabled) {
   background: #f1f5f9;
 }
 
-.state-box--error .state-box__button {
+.state-box--error .state-box__action {
   border-color: #dc2626;
   background: #dc2626;
   color: white;
 }
 
-.state-box--error .state-box__button:hover:not(:disabled) {
+.state-box--error .state-box__action:hover:not(:disabled) {
   background: #b91c1c;
 }
 
-.state-box__button:disabled {
+.state-box__action:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

@@ -58,7 +58,7 @@ defineProps({
 
 .info-card h2 {
   font-size: 18px;
-  margin-bottom: 20px;
+  margin-bottom: 5px;
 }
 
 .info-grid {
@@ -74,12 +74,12 @@ label {
 
 p {
   font-weight: 500;
-  overflow-wrap: anywhere;
+  overflow-wrap: anywhere; /* Cho phép ngắt dòng tự động */
 }
 
 @media (max-width: 600px) {
   .info-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 </style>

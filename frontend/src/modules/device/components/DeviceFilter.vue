@@ -71,7 +71,7 @@ function handleReset() {
           class="device-filter__input"
           :value="keyword"
           @input="handleKeywordInput"
-          placeholder="Nhập tên hoặc mã camera (VD: CAMERATEST001)..."
+          placeholder="Nhập tên hoặc mã (VD: CAMERATEST001)..."
         />
       </div>
 

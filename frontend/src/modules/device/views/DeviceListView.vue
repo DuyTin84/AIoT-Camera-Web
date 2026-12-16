@@ -24,10 +24,12 @@ const filteredDevices = computed(() => {
       selectedStatus.value === "all" || device.status === selectedStatus.value;
 
     if (!matchesStatus) {
+      //Nếu trạng thái của camera không khớp với trạng thái được chọn, loại bỏ camera khỏi danh sách
       return false;
     }
 
     if (!normalizedKeyword) {
+      //Nếu không có từ khóa tìm kiếm, giữ lại tất cả các camera phù hợp với trạng thái
       return true;
     }
 
@@ -35,7 +37,7 @@ const filteredDevices = computed(() => {
     const cameraCode = (device.cameraCode || "").toLowerCase();
 
     return (
-      name.includes(normalizedKeyword) || cameraCode.includes(normalizedKeyword)
+      name.includes(normalizedKeyword) || cameraCode.includes(normalizedKeyword) //Nếu tên hoặc mã camera chứa từ khóa tìm kiếm, giữ lại camera trong danh sách
     );
   });
 });

@@ -21,7 +21,7 @@ defineProps({
           <th>Tên camera</th>
           <th>Vị trí</th>
           <th>Trạng thái</th>
-          <th>Last Seen</th>
+          <th>Hoạt động gần nhất</th>
           <th>Thao tác</th>
         </tr>
       </thead>
