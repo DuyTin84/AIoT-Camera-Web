@@ -19,6 +19,17 @@ const env = {
     username: process.env.MQTT_USERNAME,
     password: process.env.MQTT_PASSWORD,
   },
+
+  jwt: {
+    secret: process.env.JWT_SECRET,
+    expiresIn: process.env.JWT_EXPIRES_IN || "1h",
+  },
+
+  seedAdmin: {
+    username: process.env.SEED_ADMIN_USERNAME || "admin",
+    password: process.env.SEED_ADMIN_PASSWORD,
+    fullName: process.env.SEED_ADMIN_FULL_NAME || "Admin",
+  },
 };
 
 // console.log("[CONFIG] MQTT:", {

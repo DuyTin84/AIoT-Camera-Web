@@ -19,6 +19,17 @@ class BadRequestError extends AppError {
     super(message, 400, ERROR_CODES.BAD_REQUEST); //Goi constructor của class cha AppError với các tham số: message, statusCode, errorCode
   }
 }
+class UnauthorizedError extends AppError {
+  constructor(message = "Unauthorized") {
+    super(message, 401, ERROR_CODES.UNAUTHORIZED);
+  }
+}
+
+class ForbiddenError extends AppError {
+  constructor(message = "Forbidden") {
+    super(message, 403, ERROR_CODES.FORBIDDEN);
+  }
+}
 
 class NotFoundError extends AppError {
   constructor(message = "Resource not found") {
@@ -37,4 +48,6 @@ module.exports = {
   BadRequestError,
   NotFoundError,
   UnprocessableError,
+  UnauthorizedError,
+  ForbiddenError,
 };
