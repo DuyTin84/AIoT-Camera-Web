@@ -9,6 +9,38 @@ const api = axios.create({
   },
 });
 
+//Tu dong gan Bearer token vao moi request neu da dang nhap
+api.interceptors.request.use((config) => {
+  // Thêm token vào header Authorization nếu có
+  const token = localStorage.getItem("accessToken");
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+//Tu dong xu ly khi token het han hoac khong hop le (401)
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || "";
+
+    if (status === 401 && !requestUrl.includes("/auth/login")) {
+      // Nếu nhận được lỗi 401 và không phải là request đăng nhập, xóa token và thông tin người dùng
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("authUser");
+    }
+
+    if (window.location.pathname !== "/login") {
+      window.location.href = "/login"; // Chuyển hướng đến trang đăng nhập
+    }
+
+    return Promise.reject(error);
+  },
+);
+
 //Lay thon bao loi API
 export function errorMessage(error) {
   const message = error.response?.data?.message;

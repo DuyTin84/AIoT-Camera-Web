@@ -11,7 +11,6 @@ async function authenticate(req, res, next) {
     }
 
     const payload = authService.verifyAccessToken(token);
-    console.log("Authenticated user payload:", payload);
     const user = await authService.getCurrentUser(payload.sub);
 
     req.auth = payload;
