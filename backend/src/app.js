@@ -6,7 +6,9 @@ const errorHandler = require("./middlewares/error-handler.middleware.js");
 
 const deviceRouter = require("./modules/device/routers/device.router.js");
 
-const userRouter = require("./modules/auth/routers/auth.router.js");
+const authRouter = require("./modules/auth/routers/auth.router.js");
+
+const userRouter = require("./modules/user/routers/user.router.js");
 
 const { NotFoundError } = require("./core/errors/index.js");
 
@@ -17,7 +19,8 @@ app.use(express.json());
 
 //2. Dang ky cac router
 app.use("/api/devices", deviceRouter);
-app.use("/api/auth", userRouter);
+app.use("/api/auth", authRouter);
+app.use("/api/users", userRouter);
 
 //3. Xử lý URL không tồn tại
 app.use((req, res, next) => {

@@ -37,6 +37,11 @@ class NotFoundError extends AppError {
   }
 }
 
+class ConflictError extends AppError {
+  constructor(message = "Resource already exists") {
+    super(message, 409, ERROR_CODES.CONFLICT);
+  }
+}
 class UnprocessableError extends AppError {
   constructor(errors = []) {
     super("Validation failed", 422, ERROR_CODES.VALIDATION_FAILED, errors);
@@ -50,4 +55,5 @@ module.exports = {
   UnprocessableError,
   UnauthorizedError,
   ForbiddenError,
+  ConflictError,
 };

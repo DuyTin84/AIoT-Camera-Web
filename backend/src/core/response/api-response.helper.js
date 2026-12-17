@@ -1,6 +1,6 @@
-function success(res, data, message = "Fetch successfully") {
+function success(res, data, message = "Fetch successfully", statusCode = 200) {
   //Trả dữ liệu thành công thông thường
-  return res.status(200).json({
+  return res.status(statusCode).json({
     success: true,
     message,
     data,
