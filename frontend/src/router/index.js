@@ -8,6 +8,8 @@ import DeviceListView from "../modules/device/views/DeviceListView.vue";
 
 import DeviceDetailView from "../modules/device/views/DeviceDetailView.vue";
 
+import UserListView from "../modules/user/views/UserListView.vue";
+
 import { useAuth } from "../modules/auth/composables/useAuth.js";
 
 const routes = [
@@ -40,6 +42,11 @@ const routes = [
         name: "device-detail",
         component: DeviceDetailView,
         props: true, //chuyển id từ URL thành Prop của Component chi tiết
+      },
+      {
+        path: "users",
+        name: "user-list",
+        component: UserListView,
       },
     ],
   },

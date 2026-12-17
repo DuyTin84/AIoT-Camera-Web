@@ -14,15 +14,18 @@ const emit = defineEmits(["close"]);
     <div class="sidebar-header">
       <h2 class="brand">AIoT Camera</h2>
 
-      <button type="button" class="close-btn" @click="emit('close')">x</button>
+      <button type="button" class="close-btn" @click="emit('close')">
+        &times;
+      </button>
     </div>
 
     <nav class="navigation">
       <RouterLink to="/devices" @click="emit('close')"
         >Danh sách camera</RouterLink
       >
-      <!-- <RouterLink to="/about">About</RouterLink>
-      <RouterLink to="/contact">Contact</RouterLink> -->
+      <RouterLink to="/users" @click="emit('close')"
+        >Danh sách người dùng</RouterLink
+      >
     </nav>
   </aside>
 </template>
@@ -57,6 +60,12 @@ const emit = defineEmits(["close"]);
   border-radius: 6px;*/
   cursor: pointer;
   padding: 4px 8px;
+}
+
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .navigation a {
