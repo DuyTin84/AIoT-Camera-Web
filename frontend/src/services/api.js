@@ -31,10 +31,10 @@ api.interceptors.response.use(
       // Nếu nhận được lỗi 401 và không phải là request đăng nhập, xóa token và thông tin người dùng
       localStorage.removeItem("accessToken");
       localStorage.removeItem("authUser");
-    }
 
-    if (window.location.pathname !== "/login") {
-      window.location.href = "/login"; // Chuyển hướng đến trang đăng nhập
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login"; // Chuyển hướng đến trang đăng nhập
+      }
     }
 
     return Promise.reject(error);

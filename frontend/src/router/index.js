@@ -10,6 +10,8 @@ import DeviceDetailView from "../modules/device/views/DeviceDetailView.vue";
 
 import UserListView from "../modules/user/views/UserListView.vue";
 
+import RoleListView from "../modules/role/views/RoleListView.vue";
+
 import { useAuth } from "../modules/auth/composables/useAuth.js";
 
 const routes = [
@@ -47,6 +49,11 @@ const routes = [
         path: "users",
         name: "user-list",
         component: UserListView,
+      },
+      {
+        path: "roles",
+        name: "role-list",
+        component: RoleListView,
       },
     ],
   },

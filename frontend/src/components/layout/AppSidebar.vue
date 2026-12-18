@@ -26,6 +26,9 @@ const emit = defineEmits(["close"]);
       <RouterLink to="/users" @click="emit('close')"
         >Danh sách người dùng</RouterLink
       >
+      <RouterLink to="/roles" @click="emit('close')"
+        >Danh sách vai trò</RouterLink
+      >
     </nav>
   </aside>
 </template>
