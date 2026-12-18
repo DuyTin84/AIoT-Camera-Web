@@ -10,6 +10,8 @@ const authRouter = require("./modules/auth/routers/auth.router.js");
 
 const userRouter = require("./modules/user/routers/user.router.js");
 
+const roleRouter = require("./modules/role/routers/role.router.js");
+
 const { NotFoundError } = require("./core/errors/index.js");
 
 const app = express();
@@ -21,6 +23,7 @@ app.use(express.json());
 app.use("/api/devices", deviceRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/users", userRouter);
+app.use("/api/roles", roleRouter);
 
 //3. Xử lý URL không tồn tại
 app.use((req, res, next) => {
