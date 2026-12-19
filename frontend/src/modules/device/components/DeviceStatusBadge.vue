@@ -11,15 +11,18 @@ const props = defineProps({
 const statusMap = {
   online: {
     label: "Online",
-    className: "online",
+    tagColor: "success",
+    badgeStatus: "success",
   },
   offline: {
     label: "Offline",
-    className: "offline",
+    tagColor: "error",
+    badgeStatus: "error",
   },
   unknown: {
     label: "Unknown",
-    className: "unknown",
+    tagColor: "default",
+    badgeStatus: "default",
   },
 };
 
@@ -29,42 +32,20 @@ const currentStatus = computed(() => {
 </script>
 
 <template>
-  <span class="status-badge" :class="currentStatus.className">
-    <span class="status-dot"></span>
-    {{ currentStatus.label }}
-  </span>
+  <a-tag :color="currentStatus.tagColor" class="status-tag">
+    <a-badge :status="currentStatus.badgeStatus" />
+    <span>{{ currentStatus.label }}</span>
+  </a-tag>
 </template>
 
 <style scoped>
-.status-badge {
+.status-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 13px;
+  margin-inline-end: 0;
+  border-radius: 999px;
+  padding: 2px 10px;
   font-weight: 500;
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: currentColor;
-}
-
-.online {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.offline {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-.unknown {
-  background: #f1f5f9;
-  color: #64748b;
 }
 </style>

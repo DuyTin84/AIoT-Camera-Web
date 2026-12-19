@@ -13,7 +13,6 @@ const summary = computed(() => {
   const online = props.devices.filter(
     (device) => device.status === "online",
   ).length;
-
   const offline = props.devices.filter(
     (device) => device.status === "offline",
   ).length;
@@ -25,75 +24,49 @@ const summary = computed(() => {
     unknown: total - online - offline,
   };
 });
+
+const statItems = computed(() => [
+  {
+    key: "total",
+    title: "Tổng camera",
+    value: summary.value.total,
+    color: "#2563eb",
+  },
+  {
+    key: "online",
+    title: "Online",
+    value: summary.value.online,
+    color: "#15803d",
+  },
+  {
+    key: "offline",
+    title: "Offline",
+    value: summary.value.offline,
+    color: "#b91c1c",
+  },
+  {
+    key: "unknown",
+    title: "Unknown",
+    value: summary.value.unknown,
+    color: "#64748b",
+  },
+]);
 </script>
 
 <template>
-  <div class="summary-grid">
-    <div class="summary-card">
-      <p>Tổng camera</p>
-      <h2 class="total">{{ summary.total }}</h2>
-    </div>
-
-    <div class="summary-card">
-      <p>Online</p>
-      <h2 class="online">{{ summary.online }}</h2>
-    </div>
-
-    <div class="summary-card">
-      <p>Offline</p>
-      <h2 class="offline">{{ summary.offline }}</h2>
-    </div>
-
-    <div class="summary-card">
-      <p>Unknown</p>
-      <h2 class="unknown">{{ summary.unknown }}</h2>
-    </div>
-  </div>
+  <a-row :gutter="[16, 16]">
+    <a-col v-for="item in statItems" :key="item.key" :xs="12" :md="6">
+      <a-card size="small" :body-style="{ padding: '16px 20px' }">
+        <a-statistic
+          :title="item.title"
+          :value="item.value"
+          :value-style="{
+            color: item.color,
+            fontWeight: 700,
+            fontSize: '28px',
+          }"
+        />
+      </a-card>
+    </a-col>
+  </a-row>
 </template>
-
-<style scoped>
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.summary-card {
-  background: white;
-  padding: 15px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-}
-
-.summary-card p {
-  color: #64748b;
-  font-size: 14px;
-}
-
-.summary-card h2 {
-  font-size: 30px;
-  margin-top: 8px;
-}
-
-.total {
-  color: #2563eb;
-}
-
-.online {
-  color: #15803d;
-}
-
-.offline {
-  color: #b91c1c;
-}
-
-.unknown {
-  color: #64748b;
-}
-
-@media (max-width: 900px) {
-  .summary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-</style>

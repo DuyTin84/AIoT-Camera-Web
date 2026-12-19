@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from "vue";
+import { SearchOutlined } from "@ant-design/icons-vue";
 
 const props = defineProps({
   keyword: {
@@ -23,34 +24,22 @@ const props = defineProps({
 const emit = defineEmits(["update:keyword", "update:status", "reset"]);
 
 const statusOptions = [
-  {
-    value: "all",
-    label: "Tất cả trạng thái",
-  },
-  {
-    value: "online",
-    label: "Online",
-  },
-  {
-    value: "offline",
-    label: "Offline",
-  },
-  {
-    value: "unknown",
-    label: "Unknown",
-  },
+  { value: "all", label: "Tất cả trạng thái" },
+  { value: "online", label: "Online" },
+  { value: "offline", label: "Offline" },
+  { value: "unknown", label: "Unknown" },
 ];
 
 const hasActiveFilters = computed(() => {
   return props.keyword !== "" || props.status !== "all";
 });
 
-function handleKeywordInput(event) {
-  emit("update:keyword", event.target.value);
+function handleKeywordChange(value) {
+  emit("update:keyword", value ?? "");
 }
 
-function handleStatusChange(event) {
-  emit("update:status", event.target.value);
+function handleStatusChange(value) {
+  emit("update:status", value);
 }
 
 function handleReset() {
@@ -59,68 +48,53 @@ function handleReset() {
 </script>
 
 <template>
-  <div class="device-filter">
+  <a-card size="small" :body-style="{ padding: '16px' }">
     <div class="device-filter__controls">
       <div class="device-filter__field device-filter__field--search">
-        <label class="device-filter__label" for="device-search"
-          >Tìm kiếm:</label
-        >
-        <input
+        <label class="device-filter__label" for="device-search">Tìm kiếm</label>
+        <a-input
           id="device-search"
-          type="text"
-          class="device-filter__input"
           :value="keyword"
-          @input="handleKeywordInput"
+          allow-clear
           placeholder="Nhập tên hoặc mã (VD: CAMERATEST001)..."
-        />
+          @update:value="handleKeywordChange"
+        >
+          <template #prefix>
+            <SearchOutlined style="color: #94a3b8" />
+          </template>
+        </a-input>
       </div>
 
       <div class="device-filter__field device-filter__field--status">
         <label class="device-filter__label" for="device-status"
           >Trạng thái</label
         >
-        <select
+        <a-select
           id="device-status"
-          class="device-filter__select"
           :value="status"
+          :options="statusOptions"
+          style="width: 100%"
           @change="handleStatusChange"
-        >
-          <option
-            v-for="option in statusOptions"
-            :key="option.value"
-            :value="option.value"
-          >
-            {{ option.label }}
-          </option>
-        </select>
+        />
       </div>
 
       <div class="device-filter__actions">
-        <button
-          class="device-filter__reset-btn"
-          :disabled="!hasActiveFilters"
-          @click="handleReset"
-        >
+        <a-button :disabled="!hasActiveFilters" @click="handleReset">
           Xóa bộ lọc
-        </button>
+        </a-button>
       </div>
     </div>
 
-    <p v-if="totalCount > 0" class="device-filter__meta">
-      Hiển thị <strong>{{ filteredCount }}</strong> /
-      <strong>{{ totalCount }}</strong> camera
-    </p>
-  </div>
+    <div v-if="totalCount > 0" class="device-filter__meta">
+      <a-typography-text type="secondary">
+        Hiển thị <strong>{{ filteredCount }}</strong> /
+        <strong>{{ totalCount }}</strong> camera
+      </a-typography-text>
+    </div>
+  </a-card>
 </template>
 
 <style scoped>
-.device-filter {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 16px;
-}
-
 .device-filter__controls {
   display: flex;
   flex-wrap: wrap;
@@ -135,11 +109,11 @@ function handleReset() {
 }
 
 .device-filter__field--search {
-  flex: 1 1 260px; /*Duoc gian ra co lai */
+  flex: 1 1 260px;
 }
 
 .device-filter__field--status {
-  flex: 0 1 200px; /*Khong duoc gian ra, duoc co lai */
+  flex: 0 1 200px;
 }
 
 .device-filter__label {
@@ -148,46 +122,8 @@ function handleReset() {
   color: #475569;
 }
 
-.device-filter__input,
-.device-filter__select {
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 14px;
-  color: #0f172a;
-  background: white;
-}
-
-.device-filter__input:focus,
-.device-filter__select:focus {
-  outline: none;
-  border-color: #2563eb;
-}
-
-.device-filter__reset-btn {
-  height: 38px;
-  padding: 0 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.device-filter__reset-btn:hover:not(:disabled) {
-  background: #f1f5f9;
-}
-
-.device-filter__reset-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .device-filter__meta {
-  margin: 12px 0 0;
+  margin-top: 12px;
   font-size: 13px;
-  color: #64748b;
 }
 </style>

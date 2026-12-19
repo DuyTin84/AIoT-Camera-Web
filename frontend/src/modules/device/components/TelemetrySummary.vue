@@ -4,120 +4,98 @@ import { formatDateTime } from "../../../utils/date.util.js";
 defineProps({
   telemetry: {
     type: Object,
-    // required: true,
     default: null,
   },
 });
+
+function getProgressColor(value, defaultColor) {
+  const num = Number(value) || 0;
+  if (num >= 80) return "#dc2626";
+  return defaultColor;
+}
 </script>
 
 <template>
-  <section>
-    <h2>Telemetry mới nhất</h2>
-
-    <div v-if="telemetry">
-      <p class="recorded-time">
+  <a-card title="Telemetry mới nhất" size="small" class="summary-card">
+    <template v-if="telemetry" #extra>
+      <a-typography-text type="secondary" style="font-size: 12px">
         Ghi nhận: {{ formatDateTime(telemetry.recordedAt) }}
-      </p>
+      </a-typography-text>
+    </template>
 
-      <div class="telemetry-grid">
-        <div class="telemetry-card">
-          <p>Nhiệt độ</p>
-
-          <h3 class="temperature">{{ telemetry.temperature }} °C</h3>
+    <a-row v-if="telemetry" :gutter="[12, 12]">
+      <a-col :xs="24" :sm="8">
+        <div class="metric-box">
+          <a-statistic
+            title="Nhiệt độ"
+            :value="telemetry.temperature ?? '--'"
+            :suffix="telemetry.temperature != null ? '°C' : ''"
+            :value-style="{
+              color: '#ea580c',
+              fontWeight: 700,
+              fontSize: '22px',
+            }"
+          />
         </div>
+      </a-col>
 
-        <div class="telemetry-card">
-          <p>CPU Usage</p>
-          <h3 class="cpu">{{ telemetry.cpuUsage }}%</h3>
-
-          <progress
-            :value="telemetry.cpuUsage"
-            max="100"
-            class="cpu-progress"
-          ></progress>
+      <a-col :xs="24" :sm="8">
+        <div class="metric-box">
+          <a-statistic
+            title="CPU Usage"
+            :value="telemetry.cpuUsage ?? 0"
+            suffix="%"
+            :value-style="{
+              color: '#2563eb',
+              fontWeight: 700,
+              fontSize: '22px',
+            }"
+          />
+          <a-progress
+            :percent="Number(telemetry.cpuUsage) || 0"
+            :show-info="false"
+            size="small"
+            :stroke-color="getProgressColor(telemetry.cpuUsage, '#2563eb')"
+          />
         </div>
-        <div class="telemetry-card">
-          <p>Memory Usage</p>
-          <h3 class="memory">{{ telemetry.memoryUsage }}%</h3>
+      </a-col>
 
-          <progress
-            :value="telemetry.memoryUsage"
-            max="100"
-            class="memory-progress"
-          ></progress>
+      <a-col :xs="24" :sm="8">
+        <div class="metric-box">
+          <a-statistic
+            title="Memory Usage"
+            :value="telemetry.memoryUsage ?? 0"
+            suffix="%"
+            :value-style="{
+              color: '#7c3aed',
+              fontWeight: 700,
+              fontSize: '22px',
+            }"
+          />
+          <a-progress
+            :percent="Number(telemetry.memoryUsage) || 0"
+            :show-info="false"
+            size="small"
+            :stroke-color="getProgressColor(telemetry.memoryUsage, '#7c3aed')"
+          />
         </div>
-      </div>
-    </div>
+      </a-col>
+    </a-row>
 
-    <div v-else class="empty-box">
-      <p>Chưa có telemetry.</p>
-    </div>
-  </section>
+    <a-empty v-else description="Chưa có dữ liệu telemetry" />
+  </a-card>
 </template>
 
 <style scoped>
-h2 {
-  font-size: 18px;
-  margin-bottom: 12px;
+.summary-card {
+  height: 100%;
 }
 
-.recorded-time {
-  font-size: 14px;
-  color: #64748b;
-  margin-bottom: 12px;
-}
-
-.telemetry-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.telemetry-card,
-.empty-box {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 15px;
-}
-
-.telemetry-card p {
-  color: #64748b;
-}
-
-.telemetry-card h3 {
-  font-size: 25px;
-  margin: 0px 0;
-}
-
-.temperature {
-  color: #ea580c;
-}
-
-.cpu {
-  color: #2563eb;
-}
-
-.memory {
-  color: #7c3aed;
-}
-
-progress {
-  width: 100%;
-  height: 10px;
-}
-
-.cpu-progress {
-  accent-color: #2563eb;
-}
-
-.memory-progress {
-  accent-color: #7c3aed;
-}
-
-@media (max-width: 600px) {
-  .telemetry-grid {
-    grid-template-columns: 1fr;
-  }
+.metric-box {
+  padding: 10px 14px;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  background: #fafafa;
+  height: 100%;
 }
 </style>

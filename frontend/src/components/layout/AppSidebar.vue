@@ -1,112 +1,112 @@
 <script setup>
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import {
+  VideoCameraOutlined,
+  UserOutlined,
+  SafetyOutlined,
+  KeyOutlined,
+  CloseOutlined,
+} from "@ant-design/icons-vue";
+
 defineProps({
-  isOpen: {
+  isMobile: {
     type: Boolean,
     default: false,
   },
 });
 
 const emit = defineEmits(["close"]);
+
+const route = useRoute();
+const router = useRouter();
+
+const selectedKeys = computed(() => {
+  if (route.path.startsWith("/devices")) return ["/devices"];
+  if (route.path.startsWith("/users")) return ["/users"];
+  if (route.path.startsWith("/roles")) return ["/roles"];
+  if (route.path.startsWith("/permissions")) return ["/permissions"];
+  return [];
+});
+
+function handleMenuClick({ key }) {
+  if (route.path !== key) {
+    router.push(key);
+  }
+  emit("close");
+}
 </script>
 
 <template>
-  <aside class="sidebar" :class="{ 'sidebar--open': isOpen }">
+  <div class="sidebar-inner">
     <div class="sidebar-header">
-      <h2 class="brand">AIoT Camera</h2>
-
-      <button type="button" class="close-btn" @click="emit('close')">
-        &times;
-      </button>
+      <span class="brand">AIoT Camera</span>
+      <a-button
+        v-if="isMobile"
+        type="text"
+        class="close-btn"
+        @click="emit('close')"
+      >
+        <template #icon><CloseOutlined /></template>
+      </a-button>
     </div>
 
-    <nav class="navigation">
-      <RouterLink to="/devices" @click="emit('close')"
-        >Danh sách camera</RouterLink
-      >
-      <RouterLink to="/users" @click="emit('close')"
-        >Danh sách người dùng</RouterLink
-      >
-      <RouterLink to="/roles" @click="emit('close')"
-        >Danh sách vai trò</RouterLink
-      >
+    <a-menu
+      theme="dark"
+      mode="inline"
+      :selected-keys="selectedKeys"
+      @click="handleMenuClick"
+    >
+      <a-menu-item key="/devices">
+        <template #icon><VideoCameraOutlined /></template>
+        Danh sách camera
+      </a-menu-item>
 
-      <RouterLink to="/permissions" @click="emit('close')"
-        >Danh sách quyền</RouterLink
-      >
-    </nav>
-  </aside>
+      <a-menu-item key="/users">
+        <template #icon><UserOutlined /></template>
+        Danh sách người dùng
+      </a-menu-item>
+
+      <a-menu-item key="/roles">
+        <template #icon><SafetyOutlined /></template>
+        Danh sách vai trò
+      </a-menu-item>
+
+      <a-menu-item key="/permissions">
+        <template #icon><KeyOutlined /></template>
+        Danh sách quyền
+      </a-menu-item>
+    </a-menu>
+  </div>
 </template>
 
 <style scoped>
-.sidebar {
-  background-color: #172435;
-  color: white;
-  padding: 24px 16px;
+.sidebar-inner {
+  height: 100%;
+  background: #001529;
 }
 
 .sidebar-header {
+  height: 64px;
+  padding: 0 20px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  /* padding-bottom: 8px;
-  border-bottom: 1px solid #949494; */
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .brand {
-  font-size: 20px;
-  /* margin-bottom: 32px; */
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .close-btn {
-  display: none;
-  background: transparent;
-  border: none;
-  color: #cbd5e1;
-  /*border: 1px solid #cbd5e1;
-  border-radius: 6px;*/
-  cursor: pointer;
-  padding: 4px 8px;
+  color: rgba(255, 255, 255, 0.85);
 }
 
-.navigation {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.navigation a {
-  display: block;
-  padding: 12px;
-  border-radius: 6px;
-  color: #cbd5e1;
-  text-decoration: none;
-}
-
-.navigation a:hover,
-.navigation a.router-link-active {
-  color: white;
-  background: #2563eb;
-}
-
-@media (max-width: 768px) {
-  .sidebar {
-    position: fixed; /*Cho phep sidebar co vi tri tuyet doi tren mobile */
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 260px;
-    transform: translateX(-100%); /*An sidebar mac dinh tren mobile */
-    transition: transform 0.25s ease; /*Them hieu ung chuyen dong khi hien thi sidebar */
-    z-index: 50;
-  }
-
-  .sidebar.sidebar--open {
-    transform: translateX(0); /*Hien thi sidebar khi isOpen = true */
-  }
-
-  .close-btn {
-    display: block; /*Hien thi nut dong sidebar tren mobile */
-  }
+.close-btn:hover {
+  color: #ffffff;
 }
 </style>

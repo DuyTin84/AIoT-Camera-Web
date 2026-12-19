@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { ReloadOutlined } from "@ant-design/icons-vue";
 
 import { getDevices } from "../services/device.api.js";
 import { errorMessage } from "../../../services/api.js";
@@ -9,12 +10,13 @@ import DeviceSummary from "../components/DeviceSummary.vue";
 import DeviceFilter from "../components/DeviceFilter.vue";
 import DeviceTable from "../components/DeviceTable.vue";
 
-const devices = ref([]); //Lưu danh sách camera
-const loading = ref(false); //Quản lý trạng thái tải dữ liệu
-const error = ref(""); //Lưu thông báo lỗi nếu có
+const devices = ref([]);
+const loading = ref(true);
+const hasLoaded = ref(false);
+const error = ref("");
 
-const keyword = ref(""); // Từ khóa tìm theo tên hoặc mã camera
-const selectedStatus = ref("all"); // Trạng thái lọc: all | online | offline | unknown
+const keyword = ref("");
+const selectedStatus = ref("all");
 
 const filteredDevices = computed(() => {
   const normalizedKeyword = keyword.value.trim().toLowerCase();
@@ -24,12 +26,10 @@ const filteredDevices = computed(() => {
       selectedStatus.value === "all" || device.status === selectedStatus.value;
 
     if (!matchesStatus) {
-      //Nếu trạng thái của camera không khớp với trạng thái được chọn, loại bỏ camera khỏi danh sách
       return false;
     }
 
     if (!normalizedKeyword) {
-      //Nếu không có từ khóa tìm kiếm, giữ lại tất cả các camera phù hợp với trạng thái
       return true;
     }
 
@@ -37,7 +37,7 @@ const filteredDevices = computed(() => {
     const cameraCode = (device.cameraCode || "").toLowerCase();
 
     return (
-      name.includes(normalizedKeyword) || cameraCode.includes(normalizedKeyword) //Nếu tên hoặc mã camera chứa từ khóa tìm kiếm, giữ lại camera trong danh sách
+      name.includes(normalizedKeyword) || cameraCode.includes(normalizedKeyword)
     );
   });
 });
@@ -53,18 +53,16 @@ async function fetchDevices() {
 
   try {
     const result = await getDevices();
-
-    devices.value = result.data || []; //Truy cập hoặc cập nhật giá trị của ref trong JavaScript
+    devices.value = result.data || [];
+    hasLoaded.value = true;
   } catch (err) {
     error.value = errorMessage(err);
   } finally {
-    //Luôn kết thúc trạng thái Loading dù thành công hay thất bại
     loading.value = false;
   }
 }
 
 onMounted(() => {
-  //Khi component được gắn vào DOM, gọi hàm fetchDevices để tải danh sách camera từ API
   fetchDevices();
 });
 </script>
@@ -72,26 +70,22 @@ onMounted(() => {
 <template>
   <section class="device-page">
     <div class="page-header">
-      <div>
-        <h1>Danh sách camera</h1>
+      <h1>Danh sách camera</h1>
 
-        <!-- <p>Giám sát trạng thái hoạt động của thiết bị</p> -->
-      </div>
-
-      <button class="refresh-button" :disabled="loading" @click="fetchDevices">
-        {{ loading ? "Đang tải..." : "Làm mới" }}
-      </button>
+      <a-button type="primary" :loading="loading" @click="fetchDevices">
+        <template #icon><ReloadOutlined /></template>
+        Làm mới
+      </a-button>
     </div>
 
-    <!--Loading-->
+    <!-- Chỉ hiện StateBox full ở lần tải đầu tiên -->
     <AppStateBox
-      v-if="loading"
+      v-if="loading && !hasLoaded"
       type="loading"
       title="Đang tải danh sách camera..."
       message="Vui lòng chờ trong giây lát."
     />
 
-    <!--Error-->
     <AppStateBox
       v-else-if="error"
       type="error"
@@ -101,49 +95,50 @@ onMounted(() => {
       @action="fetchDevices"
     />
 
-    <!--Dữ liệu-->
-    <template v-else>
-      <DeviceSummary :devices="devices" />
+    <a-spin v-else :spinning="loading">
+      <div class="device-content">
+        <DeviceSummary :devices="devices" />
 
-      <!-- Empty state: DB chưa có dữ liệu -->
-      <AppStateBox
-        v-if="devices.length === 0"
-        type="empty"
-        title="Chưa có camera nào"
-        message="Hiện tại chưa có camera nào được thêm vào hệ thống."
-        action-text="Tải lại"
-        @action="fetchDevices"
-      />
-
-      <template v-else>
-        <DeviceFilter
-          v-model:keyword="keyword"
-          v-model:status="selectedStatus"
-          :total-count="devices.length"
-          :filtered-count="filteredDevices.length"
-          @reset="resetFilters"
-        />
-
-        <!-- Empty state: Không có dữ liệu sau khi lọc -->
         <AppStateBox
-          v-if="filteredDevices.length === 0"
+          v-if="devices.length === 0"
           type="empty"
-          title="Không tìm thấy camera"
-          message="Không có camera nào phù hợp với bộ lọc hiện tại."
-          action-text="Xóa bộ lọc"
-          @action="resetFilters"
+          title="Chưa có camera nào"
+          message="Hiện tại chưa có camera nào được thêm vào hệ thống."
+          action-text="Tải lại"
+          :action-disabled="loading"
+          @action="fetchDevices"
         />
-        <DeviceTable v-else :devices="filteredDevices" />
-      </template>
-    </template>
+
+        <template v-else>
+          <DeviceFilter
+            v-model:keyword="keyword"
+            v-model:status="selectedStatus"
+            :total-count="devices.length"
+            :filtered-count="filteredDevices.length"
+            @reset="resetFilters"
+          />
+
+          <AppStateBox
+            v-if="filteredDevices.length === 0"
+            type="empty"
+            title="Không tìm thấy camera"
+            message="Không có camera nào phù hợp với bộ lọc hiện tại."
+            action-text="Xóa bộ lọc"
+            @action="resetFilters"
+          />
+          <DeviceTable v-else :devices="filteredDevices" />
+        </template>
+      </div>
+    </a-spin>
   </section>
 </template>
 
 <style scoped>
-.device-page {
+.device-page,
+.device-content {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 16px;
 }
 
 .page-header {
@@ -152,23 +147,5 @@ onMounted(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.refresh-button {
-  padding: 8px 18px;
-  color: white;
-  background: #2563eb;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.refresh-button:hover {
-  background: #1d4ed8;
-}
-
-.refresh-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 </style>
