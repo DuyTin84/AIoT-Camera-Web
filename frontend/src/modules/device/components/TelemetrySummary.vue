@@ -4,7 +4,7 @@ import { formatDateTime } from "../../../utils/date.util.js";
 defineProps({
   telemetry: {
     type: Object,
-    required: true,
+    // required: true,
     default: null,
   },
 });
@@ -28,7 +28,7 @@ defineProps({
 
         <div class="telemetry-card">
           <p>CPU Usage</p>
-          <h3>{{ telemetry.cpuUsage }}%</h3>
+          <h3 class="cpu">{{ telemetry.cpuUsage }}%</h3>
 
           <progress
             :value="telemetry.cpuUsage"

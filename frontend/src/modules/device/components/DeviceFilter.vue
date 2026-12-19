@@ -10,7 +10,7 @@ const props = defineProps({
     type: String,
     default: "all",
   },
-  totalcount: {
+  totalCount: {
     type: Number,
     default: 0,
   },
@@ -106,9 +106,9 @@ function handleReset() {
       </div>
     </div>
 
-    <p v-if="totalcount > 0" class="device-filter__meta">
+    <p v-if="totalCount > 0" class="device-filter__meta">
       Hiển thị <strong>{{ filteredCount }}</strong> /
-      <strong>{{ totalcount }}</strong> camera
+      <strong>{{ totalCount }}</strong> camera
     </p>
   </div>
 </template>

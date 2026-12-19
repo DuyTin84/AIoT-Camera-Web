@@ -4,7 +4,7 @@ import { computed } from "vue";
 const props = defineProps({
   status: {
     type: String,
-    defeult: "unknown",
+    default: "unknown",
   },
 });
 
@@ -29,14 +29,14 @@ const currentStatus = computed(() => {
 </script>
 
 <template>
-  <span class="status-bagde" :class="currentStatus.className">
+  <span class="status-badge" :class="currentStatus.className">
     <span class="status-dot"></span>
     {{ currentStatus.label }}
   </span>
 </template>
 
 <style scoped>
-.status-bagde {
+.status-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;

@@ -18,8 +18,8 @@ defineProps({
         <tr>
           <th>STT</th>
           <th>Mã camera</th>
-          <th>Tên camera</th>
-          <th>Vị trí</th>
+          <!-- <th>Tên camera</th>
+          <th>Vị trí</th> -->
           <th>Trạng thái</th>
           <th>Hoạt động gần nhất</th>
           <th>Thao tác</th>
@@ -29,8 +29,8 @@ defineProps({
         <tr v-for="(device, index) in devices" :key="device._id">
           <td>{{ index + 1 }}</td>
           <td>{{ device.cameraCode }}</td>
-          <td>{{ device.name }}</td>
-          <td>{{ device.location || "--" }}</td>
+          <!-- <td>{{ device.name }}</td>
+          <td>{{ device.location || "--" }}</td> -->
           <td>
             <DeviceStatusBadge :status="device.status" />
           </td>
