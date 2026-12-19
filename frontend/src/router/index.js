@@ -12,6 +12,8 @@ import UserListView from "../modules/user/views/UserListView.vue";
 
 import RoleListView from "../modules/role/views/RoleListView.vue";
 
+import PermissionListView from "../modules/permission/views/PermissionListView.vue";
+
 import { useAuth } from "../modules/auth/composables/useAuth.js";
 
 const routes = [
@@ -54,6 +56,11 @@ const routes = [
         path: "roles",
         name: "role-list",
         component: RoleListView,
+      },
+      {
+        path: "permissions",
+        name: "permission-list",
+        component: PermissionListView,
       },
     ],
   },
