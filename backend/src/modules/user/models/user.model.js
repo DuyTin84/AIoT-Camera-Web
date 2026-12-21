@@ -23,6 +23,18 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    roleIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Role",
+      },
+    ],
+    deviceIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Device",
+      },
+    ],
   },
   {
     timestamps: true, //Tự động thêm createdAt và updatedAt

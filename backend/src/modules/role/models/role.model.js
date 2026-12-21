@@ -19,6 +19,12 @@ const rolseSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    permissionIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Permission",
+      },
+    ],
   },
   {
     timestamps: true,

@@ -1,9 +1,10 @@
 const Joi = require("joi");
 
 const ROLE_CODE_PATTERN = /^[a-z0-9_-]+$/;
+const objectIdSchema = Joi.string().hex().length(24);
 
 const roleIdParamSchema = Joi.object({
-  id: Joi.string().hex().length(24).required(),
+  id: objectIdSchema.required(),
 });
 
 const createRoleSchema = Joi.object({
@@ -16,6 +17,7 @@ const createRoleSchema = Joi.object({
     .required(),
   name: Joi.string().trim().min(2).max(100).required(),
   description: Joi.string().trim().allow("").max(255).default(""),
+  permissionIds: Joi.array().items(objectIdSchema).unique().default([]),
 }).required();
 
 const updateRoleSchema = Joi.object({
@@ -27,6 +29,7 @@ const updateRoleSchema = Joi.object({
     .pattern(ROLE_CODE_PATTERN),
   name: Joi.string().trim().min(2).max(100),
   description: Joi.string().trim().allow("").max(255),
+  permissionIds: Joi.array().items(objectIdSchema),
 })
   .min(1)
   .required();

@@ -2,6 +2,7 @@ const {
   ConflictError,
   NotFoundError,
 } = require("../../../core/errors/index.js");
+const Role = require("../../role/models/role.model.js");
 const Permission = require("../models/permission.model.js");
 
 function formatPermission(permission) {
@@ -82,6 +83,11 @@ async function deletePermission(id) {
   if (!permission) {
     throw new NotFoundError(`Permission with id ${id} not found`);
   }
+
+  await Role.updateMany(
+    { permissionIds: id },
+    { $pull: { permissionIds: id } },
+  );
 
   return formatPermission(permission);
 }
