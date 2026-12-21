@@ -1,35 +1,69 @@
 <script setup>
-import { ref } from "vue";
+import { reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { App as AntdApp } from "ant-design-vue";
+import { UserOutlined, LockOutlined } from "@ant-design/icons-vue";
 
 import { useAuth } from "../composables/useAuth.js";
 import { errorMessage } from "../../../services/api.js";
+
+const { message } = AntdApp.useApp();
 
 const route = useRoute();
 const router = useRouter();
 const { login } = useAuth();
 
-const username = ref("");
-const password = ref("");
+const formState = reactive({
+  username: "",
+  password: "",
+});
+
 const error = ref("");
 const submitting = ref(false);
 
+const rules = {
+  username: [
+    {
+      required: true,
+      validator: (_, value) => {
+        if (!value || !value.trim()) {
+          return Promise.reject("Vui lòng nhập tên đăng nhập.");
+        }
+        if (value.trim().length < 3 || value.trim().length > 50) {
+          return Promise.reject(
+            "Tên đăng nhập phải có độ dài từ 3 đến 50 ký tự.",
+          );
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+  password: [
+    {
+      required: true,
+      validator: (_, value) => {
+        if (!value || !value.trim()) {
+          return Promise.reject("Vui lòng nhập mật khẩu.");
+        }
+        if (value.trim().length < 6 || value.trim().length > 50) {
+          return Promise.reject("Mật khẩu phải có độ dài từ 6 đến 50 ký tự.");
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+};
+
 async function handleSubmit() {
   error.value = "";
-
-  const trimmedUsername = username.value.trim();
-
-  if (!trimmedUsername || !password.value) {
-    error.value = "Vui lòng nhập tên đăng nhập và mật khẩu.";
-    return;
-  }
-
   submitting.value = true;
 
   try {
     await login({
-      username: trimmedUsername,
-      password: password.value,
+      username: formState.username.trim(),
+      password: formState.password,
     });
 
     const redirect = route.query.redirect;
@@ -41,6 +75,8 @@ async function handleSubmit() {
         : "/devices";
 
     await router.replace(target);
+
+    message.success("Đăng nhập thành công");
   } catch (err) {
     error.value = errorMessage(err);
   } finally {
@@ -51,44 +87,69 @@ async function handleSubmit() {
 
 <template>
   <main class="login-page">
-    <section class="login-card">
+    <a-card class="login-card" :body-style="{ padding: '28px 24px' }">
       <div class="login-header">
         <h1>AIoT Camera</h1>
-        <p>Đăng nhập để truy cập vào hệ thống</p>
+        <a-typography-text type="secondary">
+          Đăng nhập để truy cập vào hệ thống
+        </a-typography-text>
       </div>
 
-      <form class="login-form" novalidate @submit.prevent="handleSubmit">
-        <div class="form-field">
-          <label for="username">Tên đăng nhập</label>
-          <input
-            id="username"
-            v-model="username"
-            type="text"
+      <a-form
+        :model="formState"
+        :rules="rules"
+        layout="vertical"
+        @finish="handleSubmit"
+      >
+        <a-form-item label="Tên đăng nhập" name="username">
+          <a-input
+            v-model:value="formState.username"
+            size="large"
             autocomplete="username"
             placeholder="Nhập tên đăng nhập"
             :disabled="submitting"
-          />
-        </div>
+          >
+            <template #prefix>
+              <UserOutlined style="color: #94a3b8" />
+            </template>
+          </a-input>
+        </a-form-item>
 
-        <div class="form-field">
-          <label for="password">Mật khẩu</label>
-          <input
-            id="password"
-            v-model="password"
-            type="password"
+        <a-form-item label="Mật khẩu" name="password">
+          <a-input-password
+            v-model:value="formState.password"
+            size="large"
             autocomplete="current-password"
             placeholder="Nhập mật khẩu"
             :disabled="submitting"
-          />
-        </div>
+          >
+            <template #prefix>
+              <LockOutlined style="color: #94a3b8" />
+            </template>
+          </a-input-password>
+        </a-form-item>
 
-        <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+        <a-alert
+          v-if="error"
+          type="error"
+          :message="error"
+          show-icon
+          class="form-alert"
+        />
 
-        <button type="submit" class="submit-btn" :disabled="submitting">
-          {{ submitting ? "Đang đăng nhập..." : "Đăng nhập" }}
-        </button>
-      </form>
-    </section>
+        <a-form-item style="margin-bottom: 0">
+          <a-button
+            type="primary"
+            html-type="submit"
+            size="large"
+            block
+            :loading="submitting"
+          >
+            Đăng nhập
+          </a-button>
+        </a-form-item>
+      </a-form>
+    </a-card>
   </main>
 </template>
 
@@ -105,10 +166,6 @@ async function handleSubmit() {
 .login-card {
   width: 100%;
   max-width: 400px;
-  padding: 28px 24px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
 }
 
 .login-header {
@@ -122,72 +179,7 @@ async function handleSubmit() {
   color: #0f172a;
 }
 
-.login-header p {
-  margin: 0;
-  font-size: 14px;
-  color: #64748b;
-}
-
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-field label {
-  font-size: 14px;
-  font-weight: 500;
-  color: #334155;
-}
-
-.form-field input {
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 14px;
-  color: #0f172a;
-}
-
-.form-field input:focus {
-  outline: none;
-  border-color: #2563eb;
-}
-
-.form-error {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-  font-size: 13px;
-}
-
-.submit-btn {
-  height: 40px;
-  border: none;
-  border-radius: 6px;
-  background: #2563eb;
-  color: white;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.submit-btn:hover:not(:disabled) {
-  /*Khi di chuột vào nút đăng nhập và nút không bị vô hiệu hóa*/
-  background: #1d4ed8;
-}
-
-.submit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.form-alert {
+  margin-bottom: 16px;
 }
 </style>

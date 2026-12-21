@@ -1,22 +1,26 @@
 <script setup>
 import { ref, onMounted } from "vue";
+import { App as AntdApp } from "ant-design-vue";
+import { ReloadOutlined, PlusOutlined } from "@ant-design/icons-vue";
 
 import {
   getRoles,
   createRole,
   updateRole,
   deleteRole,
-} from "../services/role.api";
+} from "../services/role.api.js";
 import { errorMessage } from "../../../services/api.js";
 
 import AppStateBox from "../../../components/common/AppStateBox.vue";
 import RoleTable from "../components/RoleTable.vue";
 import RoleFormModal from "../components/RoleFormModal.vue";
 
+const { message, modal } = AntdApp.useApp();
+
 const roles = ref([]);
-const loading = ref(false);
+const loading = ref(true);
+const hasLoaded = ref(false);
 const error = ref("");
-const actionError = ref("");
 
 const isModalOpen = ref(false);
 const editingRole = ref(null);
@@ -31,6 +35,7 @@ async function fetchRoles() {
   try {
     const result = await getRoles();
     roles.value = result.data || [];
+    hasLoaded.value = true;
   } catch (err) {
     error.value = errorMessage(err);
   } finally {
@@ -41,14 +46,12 @@ async function fetchRoles() {
 function openCreateModal() {
   editingRole.value = null;
   submitError.value = "";
-  actionError.value = "";
   isModalOpen.value = true;
 }
 
 function openEditModal(targetRole) {
   editingRole.value = targetRole;
   submitError.value = "";
-  actionError.value = "";
   isModalOpen.value = true;
 }
 
@@ -61,15 +64,19 @@ function closeModal() {
 async function handleSubmitRole(payload) {
   submitting.value = true;
   submitError.value = "";
+  const isEdit = Boolean(editingRole.value);
 
   try {
-    if (editingRole.value) {
+    if (isEdit) {
       await updateRole(editingRole.value.id, payload);
     } else {
       await createRole(payload);
     }
 
     closeModal();
+    message.success(
+      isEdit ? "Cập nhật vai trò thành công" : "Thêm vai trò thành công",
+    );
     await fetchRoles();
   } catch (err) {
     submitError.value = errorMessage(err);
@@ -78,24 +85,26 @@ async function handleSubmitRole(payload) {
   }
 }
 
-async function handleDeleteRole(targetRole) {
-  const confirmDelete = window.confirm(
-    `Bạn có chắc chắn muốn xóa vai trò "${targetRole.name}"?`,
-  );
-
-  if (!confirmDelete) return;
-
-  deletingId.value = targetRole.id;
-  actionError.value = "";
-
-  try {
-    await deleteRole(targetRole.id);
-    await fetchRoles();
-  } catch (err) {
-    actionError.value = errorMessage(err);
-  } finally {
-    deletingId.value = "";
-  }
+function handleDeleteRole(targetRole) {
+  modal.confirm({
+    title: "Xác nhận xóa vai trò",
+    content: `Bạn có chắc chắn muốn xóa vai trò "${targetRole.name}" không?`,
+    okText: "Xóa",
+    okType: "danger",
+    cancelText: "Hủy",
+    async onOk() {
+      deletingId.value = targetRole.id;
+      try {
+        await deleteRole(targetRole.id);
+        message.success("Xóa vai trò thành công");
+        await fetchRoles();
+      } catch (err) {
+        message.error(errorMessage(err));
+      } finally {
+        deletingId.value = "";
+      }
+    },
+  });
 }
 
 onMounted(() => {
@@ -108,28 +117,21 @@ onMounted(() => {
     <div class="page-header">
       <h1>Quản lý vai trò</h1>
 
-      <div class="header-actions">
-        <button
-          type="button"
-          class="refresh-button"
-          :disabled="loading"
-          @click="fetchRoles"
-        >
-          {{ loading ? "Đang tải..." : "Làm mới" }}
-        </button>
+      <a-space wrap>
+        <a-button :loading="loading" @click="fetchRoles">
+          <template #icon><ReloadOutlined /></template>
+          Làm mới
+        </a-button>
 
-        <button type="button" class="create-button" @click="openCreateModal">
+        <a-button type="primary" @click="openCreateModal">
+          <template #icon><PlusOutlined /></template>
           Thêm vai trò
-        </button>
-      </div>
+        </a-button>
+      </a-space>
     </div>
 
-    <p v-if="actionError" class="action-error" role="alert">
-      {{ actionError }}
-    </p>
-
     <AppStateBox
-      v-if="loading"
+      v-if="loading && !hasLoaded"
       type="loading"
       title="Đang tải danh sách vai trò..."
       message="Vui lòng chờ trong giây lát."
@@ -157,6 +159,7 @@ onMounted(() => {
       v-else
       :roles="roles"
       :deleting-id="deletingId"
+      :loading="loading"
       @edit="openEditModal"
       @delete="handleDeleteRole"
     />
@@ -176,7 +179,7 @@ onMounted(() => {
 .role-page {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 16px;
 }
 
 .page-header {
@@ -185,55 +188,5 @@ onMounted(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.header-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.refresh-button,
-.create-button {
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.refresh-button {
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
-}
-
-.refresh-button:hover:not(:disabled) {
-  background: #f1f5f9;
-}
-
-.refresh-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.create-button {
-  border: none;
-  background: #2563eb;
-  color: white;
-}
-
-.create-button:hover {
-  background: #1d4ed8;
-}
-
-.action-error {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-  font-size: 14px;
 }
 </style>

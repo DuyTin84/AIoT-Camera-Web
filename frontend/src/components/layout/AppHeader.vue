@@ -1,5 +1,6 @@
 <script setup>
 import { useRouter } from "vue-router";
+import { App as AntdApp } from "ant-design-vue";
 import {
   MenuOutlined,
   LogoutOutlined,
@@ -16,12 +17,14 @@ defineProps({
 
 const emit = defineEmits(["open-menu"]);
 
+const { message } = AntdApp.useApp();
 const router = useRouter();
 const { user, logout } = useAuth();
 
 async function handleLogout() {
   logout();
   await router.replace({ name: "login" });
+  message.success("Đăng xuất thành công");
 }
 </script>
 

@@ -1,5 +1,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
+import { App as AntdApp } from "ant-design-vue";
+import { ReloadOutlined, PlusOutlined } from "@ant-design/icons-vue";
 
 import {
   getPermissions,
@@ -13,10 +15,12 @@ import AppStateBox from "../../../components/common/AppStateBox.vue";
 import PermissionTable from "../components/PermissionTable.vue";
 import PermissionFormModal from "../components/PermissionFormModal.vue";
 
+const { message, modal } = AntdApp.useApp();
+
 const permissions = ref([]);
-const loading = ref(false);
+const loading = ref(true);
+const hasLoaded = ref(false);
 const error = ref("");
-const actionError = ref("");
 
 const isModalOpen = ref(false);
 const editingPermission = ref(null);
@@ -31,6 +35,7 @@ async function fetchPermissions() {
   try {
     const result = await getPermissions();
     permissions.value = result.data || [];
+    hasLoaded.value = true;
   } catch (err) {
     error.value = errorMessage(err);
   } finally {
@@ -41,14 +46,12 @@ async function fetchPermissions() {
 function openCreateModal() {
   editingPermission.value = null;
   submitError.value = "";
-  actionError.value = "";
   isModalOpen.value = true;
 }
 
 function openEditModal(targetPermission) {
   editingPermission.value = targetPermission;
   submitError.value = "";
-  actionError.value = "";
   isModalOpen.value = true;
 }
 
@@ -61,15 +64,20 @@ function closeModal() {
 async function handleSubmitPermission(payload) {
   submitting.value = true;
   submitError.value = "";
+  const isEdit = Boolean(editingPermission.value);
 
   try {
-    if (editingPermission.value) {
+    if (isEdit) {
       await updatePermission(editingPermission.value.id, payload);
     } else {
       await createPermission(payload);
     }
-    await fetchPermissions();
+
     closeModal();
+    message.success(
+      isEdit ? "Cập nhật quyền thành công" : "Thêm quyền thành công",
+    );
+    await fetchPermissions();
   } catch (err) {
     submitError.value = errorMessage(err);
   } finally {
@@ -77,24 +85,26 @@ async function handleSubmitPermission(payload) {
   }
 }
 
-async function handleDeletePermission(targetPermission) {
-  const confirmDelete = window.confirm(
-    `Bạn có chắc chắn muốn xóa quyền "${targetPermission.name}"?`,
-  );
-
-  if (!confirmDelete) return;
-
-  deletingId.value = targetPermission.id;
-  actionError.value = "";
-
-  try {
-    await deletePermission(targetPermission.id);
-    await fetchPermissions();
-  } catch (err) {
-    actionError.value = errorMessage(err);
-  } finally {
-    deletingId.value = "";
-  }
+function handleDeletePermission(targetPermission) {
+  modal.confirm({
+    title: "Xác nhận xóa quyền",
+    content: `Bạn có chắc chắn muốn xóa quyền "${targetPermission.name}" không?`,
+    okText: "Xóa",
+    okType: "danger",
+    cancelText: "Hủy",
+    async onOk() {
+      deletingId.value = targetPermission.id;
+      try {
+        await deletePermission(targetPermission.id);
+        message.success("Xóa quyền thành công");
+        await fetchPermissions();
+      } catch (err) {
+        message.error(errorMessage(err));
+      } finally {
+        deletingId.value = "";
+      }
+    },
+  });
 }
 
 onMounted(() => {
@@ -107,33 +117,21 @@ onMounted(() => {
     <div class="page-header">
       <h1>Quản lý quyền</h1>
 
-      <div class="header-actions">
-        <button
-          type="button"
-          class="refresh-button"
-          :disabled="loading"
-          @click="fetchPermissions"
-        >
-          {{ loading ? "Đang tải..." : "Tải lại" }}
-        </button>
+      <a-space wrap>
+        <a-button :loading="loading" @click="fetchPermissions">
+          <template #icon><ReloadOutlined /></template>
+          Làm mới
+        </a-button>
 
-        <button
-          type="button"
-          class="create-button"
-          :disabled="loading"
-          @click="openCreateModal"
-        >
+        <a-button type="primary" @click="openCreateModal">
+          <template #icon><PlusOutlined /></template>
           Thêm quyền
-        </button>
-      </div>
+        </a-button>
+      </a-space>
     </div>
 
-    <p v-if="actionError" class="action-error" role="alert">
-      {{ actionError }}
-    </p>
-
     <AppStateBox
-      v-if="loading"
+      v-if="loading && !hasLoaded"
       type="loading"
       title="Đang tải danh sách quyền..."
       message="Vui lòng chờ trong giây lát."
@@ -161,6 +159,7 @@ onMounted(() => {
       v-else
       :permissions="permissions"
       :deleting-id="deletingId"
+      :loading="loading"
       @edit="openEditModal"
       @delete="handleDeletePermission"
     />
@@ -180,7 +179,7 @@ onMounted(() => {
 .permission-page {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 16px;
 }
 
 .page-header {
@@ -189,55 +188,5 @@ onMounted(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.header-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.refresh-button,
-.create-button {
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.refresh-button {
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
-}
-
-.refresh-button:hover:not(:disabled) {
-  background: #f1f5f9;
-}
-
-.refresh-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.create-button {
-  border: none;
-  background: #2563eb;
-  color: white;
-}
-
-.create-button:hover {
-  background: #1d4ed8;
-}
-
-.action-error {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-  font-size: 14px;
 }
 </style>

@@ -1,5 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { App as AntdApp } from "ant-design-vue";
+import { ReloadOutlined, PlusOutlined } from "@ant-design/icons-vue";
 
 import {
   getUsers,
@@ -14,12 +16,13 @@ import AppStateBox from "../../../components/common/AppStateBox.vue";
 import UserTable from "../components/UserTable.vue";
 import UserFormModal from "../components/UserFormModal.vue";
 
+const { message, modal } = AntdApp.useApp();
 const { user: currentUser } = useAuth();
 
 const users = ref([]);
-const loading = ref(false);
+const loading = ref(true);
+const hasLoaded = ref(false);
 const error = ref("");
-const actionError = ref("");
 
 const isModalOpen = ref(false);
 const editingUser = ref(null);
@@ -39,6 +42,7 @@ async function fetchUsers() {
   try {
     const result = await getUsers();
     users.value = result.data || [];
+    hasLoaded.value = true;
   } catch (err) {
     error.value = errorMessage(err);
   } finally {
@@ -49,14 +53,12 @@ async function fetchUsers() {
 function openCreateModal() {
   editingUser.value = null;
   submitError.value = "";
-  actionError.value = "";
   isModalOpen.value = true;
 }
 
 function openEditModal(targetUser) {
   editingUser.value = targetUser;
   submitError.value = "";
-  actionError.value = "";
   isModalOpen.value = true;
 }
 
@@ -69,14 +71,19 @@ function closeModal() {
 async function handleSubmitUser(payload) {
   submitting.value = true;
   submitError.value = "";
+  const isEdit = Boolean(editingUser.value);
 
   try {
-    if (editingUser.value) {
+    if (isEdit) {
       await updateUser(editingUser.value.id, payload);
     } else {
       await createUser(payload);
     }
+
     closeModal();
+    message.success(
+      isEdit ? "Cập nhật người dùng thành công" : "Thêm người dùng thành công",
+    );
     await fetchUsers();
   } catch (err) {
     submitError.value = errorMessage(err);
@@ -85,24 +92,26 @@ async function handleSubmitUser(payload) {
   }
 }
 
-async function handleDeleteUser(targetUser) {
-  const confirmed = window.confirm(
-    `Bạn có chắc chắn muốn xóa tài khoản "${targetUser.username}" không?`,
-  );
-
-  if (!confirmed) return;
-
-  deletingId.value = targetUser.id;
-  actionError.value = "";
-
-  try {
-    await deleteUser(targetUser.id);
-    await fetchUsers();
-  } catch (err) {
-    actionError.value = errorMessage(err);
-  } finally {
-    deletingId.value = "";
-  }
+function handleDeleteUser(targetUser) {
+  modal.confirm({
+    title: "Xác nhận xóa người dùng",
+    content: `Bạn có chắc chắn muốn xóa tài khoản "${targetUser.username}" không?`,
+    okText: "Xóa",
+    okType: "danger",
+    cancelText: "Hủy",
+    async onOk() {
+      deletingId.value = targetUser.id;
+      try {
+        await deleteUser(targetUser.id);
+        message.success("Xóa người dùng thành công");
+        await fetchUsers();
+      } catch (err) {
+        message.error(errorMessage(err));
+      } finally {
+        deletingId.value = "";
+      }
+    },
+  });
 }
 
 onMounted(() => {
@@ -115,28 +124,21 @@ onMounted(() => {
     <div class="page-header">
       <h1>Quản lý người dùng</h1>
 
-      <div class="header-actions">
-        <button
-          type="button"
-          class="refresh-button"
-          :disabled="loading"
-          @click="fetchUsers"
-        >
-          {{ loading ? "Đang tải..." : "Làm mới" }}
-        </button>
+      <a-space wrap>
+        <a-button :loading="loading" @click="fetchUsers">
+          <template #icon><ReloadOutlined /></template>
+          Làm mới
+        </a-button>
 
-        <button type="button" class="create-button" @click="openCreateModal">
+        <a-button type="primary" @click="openCreateModal">
+          <template #icon><PlusOutlined /></template>
           Thêm người dùng
-        </button>
-      </div>
+        </a-button>
+      </a-space>
     </div>
 
-    <p v-if="actionError" class="action-error" role="alert">
-      {{ actionError }}
-    </p>
-
     <AppStateBox
-      v-if="loading"
+      v-if="loading && !hasLoaded"
       type="loading"
       title="Đang tải danh sách người dùng..."
       message="Vui lòng chờ trong giây lát."
@@ -165,6 +167,7 @@ onMounted(() => {
       :users="users"
       :current-user-id="currentUserId"
       :deleting-id="deletingId"
+      :loading="loading"
       @edit="openEditModal"
       @delete="handleDeleteUser"
     />
@@ -185,7 +188,7 @@ onMounted(() => {
 .user-page {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 16px;
 }
 
 .page-header {
@@ -194,55 +197,5 @@ onMounted(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.header-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.refresh-button,
-.create-button {
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.refresh-button {
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
-}
-
-.refresh-button:hover:not(:disabled) {
-  background: #f1f5f9;
-}
-
-.refresh-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.create-button {
-  border: none;
-  background: #2563eb;
-  color: white;
-}
-
-.create-button:hover {
-  background: #1d4ed8;
-}
-
-.action-error {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-  font-size: 14px;
 }
 </style>
