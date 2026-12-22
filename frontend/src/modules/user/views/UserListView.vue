@@ -9,6 +9,8 @@ import {
   updateUser,
   deleteUser,
 } from "../services/user.api.js";
+import { getRoles } from "../../role/services/role.api.js";
+import { getDevices } from "../../device/services/device.api.js";
 import { errorMessage } from "../../../services/api.js";
 import { useAuth } from "../../auth/composables/useAuth.js";
 
@@ -20,7 +22,10 @@ const { message, modal } = AntdApp.useApp();
 const { user: currentUser } = useAuth();
 
 const users = ref([]);
+const roles = ref([]);
+const devices = ref([]);
 const loading = ref(true);
+const loadingOptions = ref(false);
 const hasLoaded = ref(false);
 const error = ref("");
 
@@ -50,16 +55,49 @@ async function fetchUsers() {
   }
 }
 
+async function fetchAssignmentOptions() {
+  loadingOptions.value = true;
+  try {
+    const [rolesResult, devicesResult] = await Promise.all([
+      getRoles(),
+      getDevices(),
+    ]);
+
+    // console.log("Roles result:", rolesResult);
+    // console.log("Devices result:", devicesResult);
+
+    if (rolesResult.success) {
+      roles.value = rolesResult.data || [];
+    } else {
+      message.error(
+        `Không thể tải danh sách vai trò: ${errorMessage(rolesResult.reason)}`,
+      );
+    }
+
+    if (devicesResult.success) {
+      devices.value = devicesResult.data || [];
+    } else {
+      message.error(
+        `Không thể tải danh sách camera: ${errorMessage(devicesResult.reason)}`,
+      );
+    }
+  } finally {
+    loadingOptions.value = false;
+  }
+}
+
 function openCreateModal() {
   editingUser.value = null;
   submitError.value = "";
   isModalOpen.value = true;
+  fetchAssignmentOptions();
 }
 
 function openEditModal(targetUser) {
   editingUser.value = targetUser;
   submitError.value = "";
   isModalOpen.value = true;
+  fetchAssignmentOptions();
 }
 
 function closeModal() {
@@ -175,6 +213,9 @@ onMounted(() => {
     <UserFormModal
       :open="isModalOpen"
       :user="editingUser"
+      :roles="roles"
+      :devices="devices"
+      :loading-options="loadingOptions"
       :is-self="isEditingSelf"
       :submitting="submitting"
       :submit-error="submitError"

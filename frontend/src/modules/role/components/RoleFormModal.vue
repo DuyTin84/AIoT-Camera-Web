@@ -12,6 +12,14 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  permissions: {
+    type: Array,
+    default: () => [],
+  },
+  loadingPermissions: {
+    type: Boolean,
+    default: false,
+  },
   submitting: {
     type: Boolean,
     default: false,
@@ -29,9 +37,17 @@ const formState = reactive({
   code: "",
   name: "",
   description: "",
+  permissionIds: [],
 });
 
 const isEditMode = computed(() => Boolean(props.role));
+
+const permissionOptions = computed(() =>
+  props.permissions.map((perm) => ({
+    value: perm.id,
+    label: `${perm.name} - ${perm.code}`,
+  })),
+);
 
 const rules = {
   code: [
@@ -86,6 +102,18 @@ const rules = {
   ],
 };
 
+function filterOption(input, option) {
+  return (option?.label || "").toLowerCase().includes(input.toLowerCase());
+}
+
+function selectAllPermissions() {
+  formState.permissionIds = props.permissions.map((perm) => perm.id);
+}
+
+function clearPermissions() {
+  formState.permissionIds = [];
+}
+
 watch(
   () => [props.open, props.role],
   async ([isOpen, currentRole]) => {
@@ -95,10 +123,14 @@ watch(
       formState.code = currentRole.code || "";
       formState.name = currentRole.name || "";
       formState.description = currentRole.description || "";
+      formState.permissionIds = Array.isArray(currentRole.permissionIds)
+        ? [...currentRole.permissionIds]
+        : [];
     } else {
       formState.code = "";
       formState.name = "";
       formState.description = "";
+      formState.permissionIds = [];
     }
 
     await nextTick();
@@ -123,6 +155,7 @@ async function handleSubmit() {
     code: formState.code.trim().toLowerCase(),
     name: formState.name.trim(),
     description: formState.description.trim(),
+    permissionIds: [...formState.permissionIds],
   });
 }
 </script>
@@ -165,6 +198,49 @@ async function handleSubmit() {
         />
       </a-form-item>
 
+      <a-form-item name="permissionIds">
+        <template #label>
+          <div class="field-label-row">
+            <span>Quyền hạn ({{ formState.permissionIds.length }})</span>
+            <a-space :size="4">
+              <a-button
+                type="link"
+                size="small"
+                :disabled="
+                  submitting ||
+                  loadingPermissions ||
+                  !permissionOptions.length === 0
+                "
+                @click="selectAllPermissions"
+              >
+                Chọn tất cả
+              </a-button>
+              <a-button
+                type="link"
+                size="small"
+                :disabled="submitting || formState.permissionIds.length === 0"
+                @click="clearPermissions"
+              >
+                Bỏ chọn
+              </a-button>
+            </a-space>
+          </div>
+        </template>
+
+        <a-select
+          v-model:value="formState.permissionIds"
+          mode="multiple"
+          allow-clear
+          show-search
+          max-tag-count="responsive"
+          :loading="loadingPermissions"
+          :disabled="submitting"
+          :options="permissionOptions"
+          :filter-option="filterOption"
+          placeholder="Chọn quyền hạn cho vai trò"
+        />
+      </a-form-item>
+
       <a-form-item label="Mô tả" name="description">
         <a-textarea
           v-model:value="formState.description"
@@ -189,5 +265,16 @@ async function handleSubmit() {
 <style scoped>
 .modal-form {
   margin-top: 12px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+:deep(.ant-form-item-label > label) {
+  width: 100%;
 }
 </style>

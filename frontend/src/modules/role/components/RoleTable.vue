@@ -18,10 +18,18 @@ defineProps({
 
 const emit = defineEmits(["edit", "delete"]);
 
+const MAX_VISIBLE_PERMISSIONS = 3;
+
 const columns = [
   { title: "STT", key: "index", width: 65 },
   { title: "Mã vai trò", dataIndex: "code", key: "code", width: 160 },
   { title: "Tên vai trò", dataIndex: "name", key: "name", width: 200 },
+  {
+    title: "Quyền hạn",
+    dataIndex: "permissions",
+    key: "permissions",
+    width: 280,
+  },
   { title: "Mô tả", dataIndex: "description", key: "description" },
   { title: "Ngày tạo", dataIndex: "createdAt", key: "createdAt", width: 180 },
   { title: "Thao tác", key: "actions", align: "center", width: 150 },
@@ -51,6 +59,42 @@ const columns = [
           <strong>{{ record.name }}</strong>
         </template>
 
+        <template v-else-if="column.key === 'permissions'">
+          <div v-if="record.permissions?.length" class="tag-list">
+            <a-tag
+              v-for="perm in record.permissions.slice(
+                0,
+                MAX_VISIBLE_PERMISSIONS,
+              )"
+              :key="perm.id"
+              color="blue"
+            >
+              {{ perm.name }}
+            </a-tag>
+            <a-popover
+              v-if="record.permissions.length > MAX_VISIBLE_PERMISSIONS"
+              :title="`Danh sách quyền (${record.permissions.length})`"
+              trigger="hover"
+            >
+              <template #content>
+                <div class="popover-tags">
+                  <a-tag
+                    v-for="perm in record.permissions"
+                    :key="perm.id"
+                    color="blue"
+                  >
+                    {{ perm.name }}
+                  </a-tag>
+                </div>
+              </template>
+
+              <a-tag class="more-tag">
+                +{{ record.permissions.length - MAX_VISIBLE_PERMISSIONS }}
+              </a-tag>
+            </a-popover>
+          </div>
+          <span v-else class="empty-text">--</span>
+        </template>
         <template v-else-if="column.key === 'description'">
           <span class="description-cell">{{ record.description || "--" }}</span>
         </template>
@@ -85,10 +129,37 @@ const columns = [
   overflow: hidden;
 }
 
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.tag-list :deep(.ant-tag),
+.popover-tags :deep(.ant-tag) {
+  margin-inline-end: 0;
+}
+
+.popover-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 340px;
+}
+
+.more-tag {
+  cursor: pointer;
+}
+
+.empty-text {
+  color: #94a3b8;
+}
+
 .description-cell {
   display: inline-block;
-  min-width: 180px;
-  max-width: 320px;
+  min-width: 160px;
+  max-width: 280px;
   white-space: normal;
   color: #475569;
 }

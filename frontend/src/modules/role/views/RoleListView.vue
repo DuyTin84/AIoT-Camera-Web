@@ -9,6 +9,7 @@ import {
   updateRole,
   deleteRole,
 } from "../services/role.api.js";
+import { getPermissions } from "../../permission/services/permission.api.js";
 import { errorMessage } from "../../../services/api.js";
 
 import AppStateBox from "../../../components/common/AppStateBox.vue";
@@ -18,7 +19,9 @@ import RoleFormModal from "../components/RoleFormModal.vue";
 const { message, modal } = AntdApp.useApp();
 
 const roles = ref([]);
+const permissions = ref([]);
 const loading = ref(true);
+const loadingPermissions = ref(false);
 const hasLoaded = ref(false);
 const error = ref("");
 
@@ -43,16 +46,30 @@ async function fetchRoles() {
   }
 }
 
+async function fetchPermissionOptions() {
+  loadingPermissions.value = true;
+  try {
+    const result = await getPermissions();
+    permissions.value = result.data || [];
+  } catch (err) {
+    message.error(errorMessage(err));
+  } finally {
+    loadingPermissions.value = false;
+  }
+}
+
 function openCreateModal() {
   editingRole.value = null;
   submitError.value = "";
   isModalOpen.value = true;
+  fetchPermissionOptions();
 }
 
 function openEditModal(targetRole) {
   editingRole.value = targetRole;
   submitError.value = "";
   isModalOpen.value = true;
+  fetchPermissionOptions();
 }
 
 function closeModal() {
@@ -167,6 +184,8 @@ onMounted(() => {
     <RoleFormModal
       :open="isModalOpen"
       :role="editingRole"
+      :permissions="permissions"
+      :loading-permissions="loadingPermissions"
       :submitting="submitting"
       :submit-error="submitError"
       @close="closeModal"

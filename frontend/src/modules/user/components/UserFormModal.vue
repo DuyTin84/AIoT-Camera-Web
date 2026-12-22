@@ -12,6 +12,18 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  roles: {
+    type: Array,
+    default: () => [],
+  },
+  devices: {
+    type: Array,
+    default: () => [],
+  },
+  loadingOptions: {
+    type: Boolean,
+    default: false,
+  },
   isSelf: {
     type: Boolean,
     default: false,
@@ -33,10 +45,35 @@ const formState = reactive({
   username: "",
   fullName: "",
   password: "",
+  roleIds: [],
+  deviceIds: [],
   isActive: true,
 });
 
 const isEditMode = computed(() => Boolean(props.user));
+
+const roleOptions = computed(() =>
+  props.roles.map((role) => ({
+    value: role.id,
+    label: `${role.name} - ${role.code}`,
+  })),
+);
+
+const deviceOptions = computed(() =>
+  props.devices.map((device) => ({
+    value: device._id || device.id,
+    label:
+      device.name && device.name !== device.cameraCode
+        ? `${device.cameraCode} - ${device.name}`
+        : device.cameraCode,
+  })),
+);
+
+const hasAdminRoleSelected = computed(() =>
+  props.roles.some(
+    (role) => role.code === "admin" && formState.roleIds.includes(role.id),
+  ),
+);
 
 const rules = computed(() => ({
   username: [
@@ -91,6 +128,18 @@ const rules = computed(() => ({
   ],
 }));
 
+function filterOptions(input, option) {
+  return (option?.label || "").toLowerCase().includes(input.toLowerCase());
+}
+
+function selectAllDevices() {
+  formState.deviceIds = props.devices.map((device) => device._id || device.id);
+}
+
+function clearDevices() {
+  formState.deviceIds = [];
+}
+
 watch(
   () => [props.open, props.user],
   async ([isOpen, currentUser]) => {
@@ -100,11 +149,19 @@ watch(
       formState.username = currentUser.username || "";
       formState.fullName = currentUser.fullName || "";
       formState.password = "";
+      formState.roleIds = Array.isArray(currentUser.roleIds)
+        ? [...currentUser.roleIds]
+        : [];
+      formState.deviceIds = Array.isArray(currentUser.deviceIds)
+        ? [...currentUser.deviceIds]
+        : [];
       formState.isActive = Boolean(currentUser.isActive);
     } else {
       formState.username = "";
       formState.fullName = "";
       formState.password = "";
+      formState.roleIds = [];
+      formState.deviceIds = [];
       formState.isActive = true;
     }
 
@@ -130,6 +187,8 @@ async function handleSubmit() {
     username: formState.username.trim().toLowerCase(),
     fullName: formState.fullName.trim(),
     isActive: formState.isActive,
+    roleIds: [...formState.roleIds],
+    deviceIds: [...formState.deviceIds],
   };
 
   if (formState.password) {
@@ -192,6 +251,95 @@ async function handleSubmit() {
         />
       </a-form-item>
 
+      <a-form-item label="Vai trò" name="roleIds">
+        <a-select
+          v-model:value="formState.roleIds"
+          mode="multiple"
+          allow-clear
+          show-search
+          max-tag-count="responsive"
+          :loading="loadingOptions"
+          :disabled="submitting"
+          :options="roleOptions"
+          :filter-option="filterOptions"
+          placeholder="Chọn vai trò người dùng"
+        />
+      </a-form-item>
+
+      <!-- <a-form-item
+        label="Camera được giao"
+        name="deviceIds"
+        :extra="
+          hasAdminRoleSelected
+            ? 'Tài khoản có vai trò Admin sẽ có quyền truy cập tất cả camera'
+            : 'Chỉ định các camera người dùng được phép truy cập'
+        "
+      >
+        <a-select
+          v-model:value="formState.deviceIds"
+          mode="multiple"
+          allow-clear
+          show-search
+          max-tag-count="responsive"
+          :loading="loadingOptions"
+          :disabled="submitting"
+          :options="deviceOptions"
+          :filter-option="filterOptions"
+          placeholder="Chọn camera được giao cho người dùng"
+        />
+      </a-form-item> -->
+
+      <a-form-item
+        name="deviceIds"
+        :extra="
+          hasAdminRoleSelected
+            ? 'Tài khoản có vai trò Admin sẽ có quyền truy cập tất cả camera'
+            : 'Chỉ định các camera người dùng được phép truy cập'
+        "
+      >
+        <template #label>
+          <div class="field-label-row">
+            <span>Camera được giao ({{ formState.deviceIds.length }})</span>
+            <a-space :size="4">
+              <a-button
+                type="link"
+                size="small"
+                :disabled="
+                  submitting ||
+                  loadingOptions ||
+                  !deviceOptions.length === 0 ||
+                  hasAdminRoleSelected
+                "
+                @click="selectAllDevices"
+              >
+                Chọn tất cả
+              </a-button>
+              <a-button
+                type="link"
+                size="small"
+                :disabled="submitting || formState.deviceIds.length === 0"
+                @click="clearDevices"
+              >
+                Bỏ chọn
+              </a-button>
+            </a-space>
+          </div>
+        </template>
+
+        <a-select
+          v-model:value="formState.deviceIds"
+          mode="multiple"
+          allow-clear
+          show-search
+          max-tag-count="responsive"
+          :loading="loadingOptions"
+          :disabled="submitting || hasAdminRoleSelected"
+          :options="deviceOptions"
+          :filter-option="filterOptions"
+          placeholder="Chọn camera được giao cho người dùng"
+        />
+      </a-form-item>
+
       <a-form-item
         style="margin-bottom: 12px"
         :extra="isSelf ? 'Không thể tự khóa tài khoản đang đăng nhập' : ''"
@@ -218,5 +366,16 @@ async function handleSubmit() {
 <style scoped>
 .modal-form {
   margin-top: 12px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+:deep(.ant-form-item-label > label) {
+  width: 100%;
 }
 </style>
