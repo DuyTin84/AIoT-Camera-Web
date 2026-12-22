@@ -6,8 +6,28 @@ const {
   DEVICE_TIMEOUT_MS,
 } = require("../constants/device.constants.js");
 
-const { NotFoundError } = require("../../../core/errors/index.js");
+const {
+  ForbiddenError,
+  NotFoundError,
+} = require("../../../core/errors/index.js");
 
+function isAdminUser(currentUser) {
+  return (currentUser?.roles || []).some((role) => role.code === "admin");
+}
+
+//Xac dinh xem nguoi dung hien tai co quyen truy cap vao camera hay khong
+function assertDeviceAccess(currentUser, deviceId) {
+  if (isAdminUser(currentUser)) {
+    return; //Admin user has access to all devices
+  }
+
+  const allowedDeviceIds = (currentUser?.deviceIds || []).map(String); //Chuyen sang string de so sanh voi deviceId (ObjectId)
+  if (!allowedDeviceIds.includes(String(deviceId))) {
+    throw new ForbiddenError(
+      "You do not have permission to access this device",
+    );
+  }
+}
 //1. Tinh toan trang thai thiet bi
 function calculateDeviceStatus(lastSeenAt, mqttReady = true, now = Date.now()) {
   //1. Khong du thong tin de xac dinh trang thai
@@ -51,8 +71,18 @@ async function findDeviceById(id) {
 }
 
 //3. Lay danh sach camera
-async function getDevices(mqttReady) {
-  const devices = await Device.find().sort({ cameraCode: 1 }).lean(); //sắp xếp tăng dần theo cameraCode
+async function getDevices(mqttReady, currentUser) {
+  let filter = {};
+
+  if (!isAdminUser(currentUser)) {
+    const allowedDeviceIds = currentUser?.deviceIds || [];
+    if (allowedDeviceIds.length === 0) {
+      return []; // Người dùng không có quyền truy cập vào bất kỳ thiết bị nào
+    }
+    filter = { _id: { $in: allowedDeviceIds } };
+  }
+
+  const devices = await Device.find(filter).sort({ cameraCode: 1 }).lean(); //sắp xếp tăng dần theo cameraCode
 
   const now = Date.now();
 
@@ -63,7 +93,9 @@ async function getDevices(mqttReady) {
 }
 
 //4. Lay chi tiet camera
-async function getDeviceDetail(id, mqttReady) {
+async function getDeviceDetail(id, mqttReady, currentUser) {
+  assertDeviceAccess(currentUser, id); //Kiểm tra quyền truy cập của người dùng hiện tại đối với camera
+
   const device = await findDeviceById(id);
 
   const latestTelemetry = await DeviceStatus.findOne({ deviceId: device._id })
@@ -79,7 +111,9 @@ async function getDeviceDetail(id, mqttReady) {
 }
 
 //5. Lay lich su telemetry cua camera
-async function getDeviceTelemetry(id, page, limit) {
+async function getDeviceTelemetry(id, page, limit, currentUser) {
+  assertDeviceAccess(currentUser, id); //Kiểm tra quyền truy cập của người dùng hiện tại đối với camera
+
   const device = await findDeviceById(id);
 
   const filter = { deviceId: device._id };

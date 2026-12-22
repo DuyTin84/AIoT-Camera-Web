@@ -18,7 +18,7 @@ function isMqttReady() {
 //1. Lay danh sach camera
 async function getDevices(req, res, next) {
   try {
-    const data = await deviceService.getDevices(isMqttReady());
+    const data = await deviceService.getDevices(isMqttReady(), req.user);
 
     return success(res, data);
   } catch (error) {
@@ -30,7 +30,11 @@ async function getDevices(req, res, next) {
 async function getDeviceDetail(req, res, next) {
   try {
     const { id } = req.validated.params;
-    const data = await deviceService.getDeviceDetail(id, isMqttReady());
+    const data = await deviceService.getDeviceDetail(
+      id,
+      isMqttReady(),
+      req.user,
+    );
 
     return success(res, data);
   } catch (error) {
@@ -44,7 +48,12 @@ async function getDeviceTelemetry(req, res, next) {
     const { id } = req.validated.params;
     const { page, limit } = req.validated.query;
 
-    const result = await deviceService.getDeviceTelemetry(id, page, limit);
+    const result = await deviceService.getDeviceTelemetry(
+      id,
+      page,
+      limit,
+      req.user,
+    );
 
     return paginated(res, result.data, result.pagination);
   } catch (error) {
