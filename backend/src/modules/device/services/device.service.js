@@ -11,6 +11,10 @@ const {
   NotFoundError,
 } = require("../../../core/errors/index.js");
 
+const {
+  ERROR_CODES,
+} = require("../../../constants/messages/error-codes.constants.js");
+
 function isAdminUser(currentUser) {
   return (currentUser?.roles || []).some((role) => role.code === "admin");
 }
@@ -25,6 +29,7 @@ function assertDeviceAccess(currentUser, deviceId) {
   if (!allowedDeviceIds.includes(String(deviceId))) {
     throw new ForbiddenError(
       "You do not have permission to access this device",
+      ERROR_CODES.DEVICE_ACCESS_DENIED,
     );
   }
 }
@@ -64,7 +69,7 @@ async function findDeviceById(id) {
   const device = await Device.findById(id).lean(); //.lean() trả về một plain JavaScript object thuần
 
   if (!device) {
-    throw new NotFoundError("Device not found");
+    throw new NotFoundError("Device not found", ERROR_CODES.DEVICE_NOT_FOUND);
   }
 
   return device;

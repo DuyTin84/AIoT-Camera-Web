@@ -10,6 +10,10 @@ const User = require("../models/user.model.js");
 const Role = require("../../role/models/role.model.js");
 const Device = require("../../device/models/device.model.js");
 
+const {
+  ERROR_CODES,
+} = require("../../../constants/messages/error-codes.constants.js");
+
 const SALT_ROUNDS = 10;
 
 const USER_POPULATE = [
@@ -31,7 +35,10 @@ async function validateRoleIds(roleIds = []) {
   const count = await Role.countDocuments({ _id: { $in: uniqueIds } });
 
   if (count !== uniqueIds.length) {
-    throw new BadRequestError("One or more roles do not exist");
+    throw new BadRequestError(
+      "One or more roles do not exist",
+      ERROR_CODES.ROLE_IDS_INVALID,
+    );
   }
 
   return uniqueIds;
@@ -47,7 +54,10 @@ async function validateDeviceIds(deviceIds = []) {
   const count = await Device.countDocuments({ _id: { $in: uniqueIds } });
 
   if (count !== uniqueIds.length) {
-    throw new BadRequestError("One or more devices do not exist");
+    throw new BadRequestError(
+      "One or more devices do not exist",
+      ERROR_CODES.DEVICE_IDS_INVALID,
+    );
   }
 
   return uniqueIds;
@@ -102,7 +112,10 @@ async function getUserById(id) {
   const user = await User.findById(id).populate(USER_POPULATE);
 
   if (!user) {
-    throw new NotFoundError(`User with id ${id} not found`);
+    throw new NotFoundError(
+      `User with id ${id} not found`,
+      ERROR_CODES.USER_NOT_FOUND,
+    );
   }
 
   return formatUser(user);
@@ -120,7 +133,11 @@ async function createUser({
   const existing = await User.findOne({ username });
 
   if (existing) {
-    throw new ConflictError(`Username ${username} already exists`);
+    throw new ConflictError(
+      `Username ${username} already exists`,
+      ERROR_CODES.USER_USERNAME_EXISTS,
+      { username },
+    );
   }
 
   const [validRoleIds, validDeviceIds, passwordHash] = await Promise.all([
@@ -148,11 +165,17 @@ async function updateUser(id, payload, currentUserId) {
   const user = await User.findById(id);
 
   if (!user) {
-    throw new NotFoundError(`User with id ${id} not found`);
+    throw new NotFoundError(
+      `User with id ${id} not found`,
+      ERROR_CODES.USER_NOT_FOUND,
+    );
   }
 
   if (String(id) === String(currentUserId) && payload.isActive === false) {
-    throw new BadRequestError("You cannot disable your own account");
+    throw new BadRequestError(
+      "You cannot disable your own account",
+      ERROR_CODES.USER_CANNOT_DISABLE_SELF,
+    );
   }
 
   if (payload.username && payload.username !== user.username) {
@@ -162,7 +185,11 @@ async function updateUser(id, payload, currentUserId) {
     });
 
     if (existing) {
-      throw new ConflictError(`Username ${payload.username} already exists`);
+      throw new ConflictError(
+        `Username ${payload.username} already exists`,
+        ERROR_CODES.USER_USERNAME_EXISTS,
+        { username: payload.username },
+      );
     }
 
     user.username = payload.username;
@@ -197,13 +224,19 @@ async function updateUser(id, payload, currentUserId) {
 //Xoa user; neu khong tim thay user, throw NotFoundError; neu user dang xoa la chinh minh, throw BadRequestError
 async function deleteUser(id, currentUserId) {
   if (String(id) === String(currentUserId)) {
-    throw new BadRequestError("You cannot delete your own account");
+    throw new BadRequestError(
+      "You cannot delete your own account",
+      ERROR_CODES.USER_CANNOT_DELETE_SELF,
+    );
   }
 
   const user = await User.findByIdAndDelete(id).populate(USER_POPULATE);
 
   if (!user) {
-    throw new NotFoundError(`User with id ${id} not found`);
+    throw new NotFoundError(
+      `User with id ${id} not found`,
+      ERROR_CODES.USER_NOT_FOUND,
+    );
   }
 
   return formatUser(user);

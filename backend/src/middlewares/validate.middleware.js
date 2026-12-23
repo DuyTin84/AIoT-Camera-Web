@@ -22,14 +22,22 @@ function validate(schema, source = "query", statusCode = 422) {
 
       //Validation thong thuong
       //Nếu có lỗi xảy ra trong quá trình validate, tạo một mảng errors chứa thông tin chi tiết về từng lỗi.
-      const errors = error.details.map((detail) => ({
+      const errors = error.details.map((detail) => {
         //Mỗi lỗi được biểu diễn bằng một object chứa các thông tin: path (đường dẫn đến trường bị lỗi), message (thông báo lỗi), rule (quy tắc bị vi phạm), params (các tham số liên quan đến lỗi).
-        field:
-          detail.type === "object.unknown" ? "request" : detail.path.join("."),
-        message: "Invalid value",
-        rule: detail.type,
-        params: {},
-      }));
+        const params = {};
+        if (detail.context?.limit !== undefined) {
+          params.limit = detail.context.limit;
+        }
+        return {
+          field:
+            detail.type === "object.unknown"
+              ? "request"
+              : detail.path.join("."),
+          message: detail.message,
+          rule: detail.type,
+          params,
+        };
+      });
 
       return next(new UnprocessableError(errors));
     }

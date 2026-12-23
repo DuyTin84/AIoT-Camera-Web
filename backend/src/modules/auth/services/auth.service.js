@@ -10,6 +10,10 @@ const User = require("../../user/models/user.model.js");
 require("../../role/models/role.model.js");
 require("../../permission/models/permission.model.js");
 
+const {
+  ERROR_CODES,
+} = require("../../../constants/messages/error-codes.constants.js");
+
 const AUTH_USER_POPULATE = [
   {
     path: "roleIds",
@@ -76,9 +80,15 @@ function verifyAccessToken(token) {
     return jwt.verify(token, env.jwt.secret);
   } catch (error) {
     if (error.name === "TokenExpiredError") {
-      throw new UnauthorizedError("Token has expired");
+      throw new UnauthorizedError(
+        "Token has expired",
+        ERROR_CODES.AUTH_TOKEN_EXPIRED,
+      );
     }
-    throw new UnauthorizedError("Invalid token");
+    throw new UnauthorizedError(
+      "Invalid token",
+      ERROR_CODES.AUTH_TOKEN_INVALID,
+    );
   }
 }
 
@@ -90,17 +100,26 @@ async function login({ username, password }) {
     .populate(AUTH_USER_POPULATE);
 
   if (!user) {
-    throw new UnauthorizedError("Invalid username or password");
+    throw new UnauthorizedError(
+      "Invalid username or password",
+      ERROR_CODES.AUTH_INVALID_CREDENTIALS,
+    );
   }
 
   if (!user.isActive) {
-    throw new ForbiddenError("User account is inactive");
+    throw new ForbiddenError(
+      "User account is inactive",
+      ERROR_CODES.AUTH_ACCOUNT_INACTIVE,
+    );
   }
 
   const isPasswordMatch = await bcrypt.compare(password, user.passwordHash);
 
   if (!isPasswordMatch) {
-    throw new UnauthorizedError("Invalid username or password");
+    throw new UnauthorizedError(
+      "Invalid username or password",
+      ERROR_CODES.AUTH_INVALID_CREDENTIALS,
+    );
   }
 
   const accessToken = signAccessToken(user);
@@ -117,11 +136,17 @@ async function getCurrentUser(userId) {
   const user = await User.findById(userId).populate(AUTH_USER_POPULATE);
 
   if (!user) {
-    throw new UnauthorizedError("User not found");
+    throw new UnauthorizedError(
+      "User not found",
+      ERROR_CODES.AUTH_USER_NOT_FOUND,
+    );
   }
 
   if (!user.isActive) {
-    throw new ForbiddenError("User account is inactive");
+    throw new ForbiddenError(
+      "User account is inactive",
+      ERROR_CODES.AUTH_ACCOUNT_INACTIVE,
+    );
   }
 
   return formatUser(user);

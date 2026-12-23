@@ -7,6 +7,10 @@ const Role = require("../models/role.model.js");
 const Permission = require("../../permission/models/permission.model.js");
 const User = require("../../user/models/user.model.js");
 
+const {
+  ERROR_CODES,
+} = require("../../../constants/messages/error-codes.constants.js");
+
 function normalizeIds(ids = []) {
   return [...new Set(ids.map((id) => String(id)))]; //...new Set() để loại bỏ các giá trị trùng lặp trong mảng ids, sau đó sử dụng map để chuyển đổi từng giá trị thành chuỗi và cuối cùng tạo một mảng mới từ Set đã loại bỏ trùng lặp.
 }
@@ -21,7 +25,10 @@ async function validatePermissionIds(permissionIds = []) {
   const count = await Permission.countDocuments({ _id: { $in: uniqueIds } });
 
   if (count !== uniqueIds.length) {
-    throw new BadRequestError("One or more permissionIds do not exist");
+    throw new BadRequestError(
+      "One or more permissionIds do not exist",
+      ERROR_CODES.PERMISSION_IDS_INVALID,
+    );
   }
 
   return uniqueIds;
@@ -65,7 +72,10 @@ async function getRoleById(id) {
   const role = await Role.findById(id).populate("permissionIds", "code name");
 
   if (!role) {
-    throw new NotFoundError(`Role with id ${id} not found`);
+    throw new NotFoundError(
+      `Role with id ${id} not found`,
+      ERROR_CODES.ROLE_NOT_FOUND,
+    );
   }
 
   return formatRole(role);
@@ -80,7 +90,11 @@ async function createRole({
   const existing = await Role.findOne({ code });
 
   if (existing) {
-    throw new ConflictError(`Role with code ${code} already exists`);
+    throw new ConflictError(
+      `Role with code ${code} already exists`,
+      ERROR_CODES.ROLE_CODE_EXISTS,
+      { code },
+    );
   }
 
   const validatedPermissionIds = await validatePermissionIds(permissionIds);
@@ -100,7 +114,10 @@ async function updateRole(id, payload) {
   const role = await Role.findById(id);
 
   if (!role) {
-    throw new NotFoundError(`Role with id ${id} not found`);
+    throw new NotFoundError(
+      `Role with id ${id} not found`,
+      ERROR_CODES.ROLE_NOT_FOUND,
+    );
   }
 
   if (payload.code && payload.code !== role.code) {
@@ -111,7 +128,11 @@ async function updateRole(id, payload) {
     });
 
     if (existing) {
-      throw new ConflictError(`Role with code ${payload.code} already exists`);
+      throw new ConflictError(
+        `Role with code ${payload.code} already exists`,
+        ERROR_CODES.ROLE_CODE_EXISTS,
+        { code: payload.code },
+      );
     }
 
     role.code = payload.code;
@@ -142,10 +163,13 @@ async function deleteRole(id) {
   );
 
   if (!role) {
-    throw new NotFoundError(`Role with id ${id} not found`);
+    throw new NotFoundError(
+      `Role with id ${id} not found`,
+      ERROR_CODES.ROLE_NOT_FOUND,
+    );
   }
 
-  await User.updateMany({ roleId: id }, { $pull: { roleIds: id } }); // Xóa roleId khỏi mảng roleIds của tất cả người dùng có roleId bị xóa
+  await User.updateMany({ roleIds: id }, { $pull: { roleIds: id } }); // Xóa roleId khỏi mảng roleIds của tất cả người dùng có roleId bị xóa
 
   return formatRole(role);
 }

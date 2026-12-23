@@ -13,12 +13,14 @@ function errorHandler(error, req, res, next) {
   let message = "Internal Server Error";
   let errorCode = ERROR_CODES.INTERNAL_SERVER_ERROR;
   let errors = [];
+  let params = {};
 
   if (error instanceof AppError) {
     statusCode = error.statusCode;
     message = error.message;
     errorCode = error.errorCode;
-    errors = error.errors;
+    errors = error.errors || [];
+    params = error.params || {};
   } else if (error.type === "entity.parse.failed") {
     //client gửi body JSON bị sai cú pháp
     statusCode = 400;
@@ -39,6 +41,7 @@ function errorHandler(error, req, res, next) {
     success: false,
     message,
     errorCode,
+    params,
     errors,
     meta: {
       requestId: res.locals.requestId || null,

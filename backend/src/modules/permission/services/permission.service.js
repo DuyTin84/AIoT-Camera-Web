@@ -5,6 +5,10 @@ const {
 const Role = require("../../role/models/role.model.js");
 const Permission = require("../models/permission.model.js");
 
+const {
+  ERROR_CODES,
+} = require("../../../constants/messages/error-codes.constants.js");
+
 function formatPermission(permission) {
   return {
     id: permission._id.toString(),
@@ -25,7 +29,10 @@ async function getPermissionById(id) {
   const permission = await Permission.findById(id);
 
   if (!permission) {
-    throw new NotFoundError(`Permission with id ${id} not found`);
+    throw new NotFoundError(
+      `Permission with id ${id} not found`,
+      ERROR_CODES.PERMISSION_NOT_FOUND,
+    );
   }
 
   return formatPermission(permission);
@@ -35,7 +42,11 @@ async function createPermission({ code, name, description = "" }) {
   const existing = await Permission.findOne({ code });
 
   if (existing) {
-    throw new ConflictError(`Permission with code ${code} already exists`);
+    throw new ConflictError(
+      `Permission with code ${code} already exists`,
+      ERROR_CODES.PERMISSION_CODE_EXISTS,
+      { code },
+    );
   }
 
   const permission = await Permission.create({ code, name, description });
@@ -47,7 +58,10 @@ async function updatePermission(id, payload) {
   const permission = await Permission.findById(id);
 
   if (!permission) {
-    throw new NotFoundError(`Permission with id ${id} not found`);
+    throw new NotFoundError(
+      `Permission with id ${id} not found`,
+      ERROR_CODES.PERMISSION_NOT_FOUND,
+    );
   }
 
   if (payload.code && payload.code !== permission.code) {
@@ -58,6 +72,8 @@ async function updatePermission(id, payload) {
     if (existing) {
       throw new ConflictError(
         `Permission with code ${payload.code} already exists`,
+        ERROR_CODES.PERMISSION_CODE_EXISTS,
+        { code: payload.code },
       );
     }
 
@@ -81,7 +97,10 @@ async function deletePermission(id) {
   const permission = await Permission.findByIdAndDelete(id);
 
   if (!permission) {
-    throw new NotFoundError(`Permission with id ${id} not found`);
+    throw new NotFoundError(
+      `Permission with id ${id} not found`,
+      ERROR_CODES.PERMISSION_NOT_FOUND,
+    );
   }
 
   await Role.updateMany(
