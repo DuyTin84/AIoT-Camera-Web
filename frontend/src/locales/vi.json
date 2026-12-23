@@ -1,0 +1,74 @@
+{
+  "errors": {
+    "BAD_REQUEST": "Yêu cầu không hợp lệ.",
+    "UNAUTHORIZED": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.",
+    "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
+    "NOT_FOUND": "Không tìm thấy dữ liệu yêu cầu.",
+    "CONFLICT": "Dữ liệu đã tồn tại trong hệ thống.",
+    "VALIDATION_FAILED": "Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại.",
+    "INTERNAL_SERVER_ERROR": "Lỗi hệ thống từ máy chủ. Vui lòng thử lại sau.",
+
+    "AUTH_INVALID_CREDENTIALS": "Tên đăng nhập hoặc mật khẩu không chính xác.",
+    "AUTH_ACCOUNT_INACTIVE": "Tài khoản của bạn đã bị khóa.",
+    "AUTH_TOKEN_EXPIRED": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "AUTH_TOKEN_INVALID": "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+    "AUTH_USER_NOT_FOUND": "Không tìm thấy tài khoản người dùng.",
+
+    "DEVICE_NOT_FOUND": "Không tìm thấy camera.",
+    "DEVICE_ACCESS_DENIED": "Bạn không có quyền truy cập camera này.",
+
+    "USER_NOT_FOUND": "Không tìm thấy người dùng.",
+    "USER_USERNAME_EXISTS": "Tên đăng nhập \"{username}\" đã tồn tại.",
+    "USER_CANNOT_DISABLE_SELF": "Không thể tự khóa tài khoản đang đăng nhập.",
+    "USER_CANNOT_DELETE_SELF": "Không thể tự xóa tài khoản đang đăng nhập.",
+    "ROLE_IDS_INVALID": "Một hoặc nhiều vai trò được chọn không tồn tại.",
+    "DEVICE_IDS_INVALID": "Một hoặc nhiều camera được chọn không tồn tại.",
+
+    "ROLE_NOT_FOUND": "Không tìm thấy vai trò.",
+    "ROLE_CODE_EXISTS": "Mã vai trò \"{code}\" đã tồn tại.",
+    "PERMISSION_IDS_INVALID": "Một hoặc nhiều quyền được chọn không tồn tại.",
+
+    "PERMISSION_NOT_FOUND": "Không tìm thấy quyền.",
+    "PERMISSION_CODE_EXISTS": "Mã quyền \"{code}\" đã tồn tại.",
+
+    "TIMEOUT_ERROR": "Yêu cầu vượt quá thời gian chờ. Vui lòng thử lại.",
+    "NETWORK_ERROR": "Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng.",
+    "UNKNOWN_ERROR": "Không thể xử lý yêu cầu. Vui lòng thử lại.",
+
+    "SERVICE_UNAVAILABLE": "Máy chủ tạm thời không phản hồi. Vui lòng thử lại sau."
+  },
+  "validation": {
+    "any_required": "{field} là bắt buộc.",
+    "string_empty": "{field} không được để trống.",
+    "string_min": "{field} phải có ít nhất {limit} ký tự.",
+    "string_max": "{field} không được vượt quá {limit} ký tự.",
+    "string_length": "{field} phải có đúng {limit} ký tự.",
+    "string_hex": "{field} không đúng định dạng mã hợp lệ.",
+    "string_pattern_base": "{field} chứa ký tự không hợp lệ.",
+    "number_base": "{field} phải là số.",
+    "number_integer": "{field} phải là số nguyên.",
+    "number_min": "{field} phải lớn hơn hoặc bằng {limit}.",
+    "number_max": "{field} không được vượt quá {limit}.",
+    "boolean_base": "{field} phải là giá trị đúng/sai.",
+    "array_unique": "{field} không được chứa giá trị trùng lặp.",
+    "object_min": "Vui lòng cung cấp ít nhất {limit} thông tin cần cập nhật.",
+    "object_unknown": "Dữ liệu gửi lên chứa trường không được hỗ trợ.",
+    "default": "{field} không hợp lệ."
+  },
+  "fields": {
+    "username": "Tên đăng nhập",
+    "password": "Mật khẩu",
+    "fullName": "Họ và tên",
+    "code": "Mã",
+    "name": "Tên",
+    "description": "Mô tả",
+    "isActive": "Trạng thái",
+    "roleIds": "Danh sách vai trò",
+    "permissionIds": "Danh sách quyền",
+    "deviceIds": "Danh sách camera",
+    "id": "Mã định danh",
+    "page": "Số trang",
+    "limit": "Số bản ghi mỗi trang",
+    "request": "Dữ liệu gửi lên"
+  }
+}
