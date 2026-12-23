@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { App as AntdApp } from "ant-design-vue";
 import { ReloadOutlined, PlusOutlined } from "@ant-design/icons-vue";
 
@@ -15,6 +15,15 @@ import { errorMessage } from "../../../services/api.js";
 import AppStateBox from "../../../components/common/AppStateBox.vue";
 import RoleTable from "../components/RoleTable.vue";
 import RoleFormModal from "../components/RoleFormModal.vue";
+
+import { useAuth } from "../../auth/composables/useAuth.js";
+import { PERMISSIONS } from "../../../constants/rbac.constants.js";
+
+const { hasPermission, refreshUser } = useAuth();
+
+const canCreate = computed(() => hasPermission(PERMISSIONS.ROLE_CREATE));
+const canUpdate = computed(() => hasPermission(PERMISSIONS.ROLE_UPDATE));
+const canDelete = computed(() => hasPermission(PERMISSIONS.ROLE_DELETE));
 
 const { message, modal } = AntdApp.useApp();
 
@@ -47,6 +56,8 @@ async function fetchRoles() {
 }
 
 async function fetchPermissionOptions() {
+  if (!hasPermission(PERMISSIONS.PERMISSION_READ)) return;
+
   loadingPermissions.value = true;
   try {
     const result = await getPermissions();
@@ -94,7 +105,13 @@ async function handleSubmitRole(payload) {
     message.success(
       isEdit ? "Cập nhật vai trò thành công" : "Thêm vai trò thành công",
     );
-    await fetchRoles();
+
+    if (isEdit) {
+      await refreshUser(); // Refresh user sau khi cập nhật vai trò để cập nhật quyền của người dùng hiện tại
+    }
+    if (hasPermission(PERMISSIONS.ROLE_READ)) {
+      await fetchRoles(); // Refresh danh sách vai trò sau khi thêm hoặc cập nhật vai trò
+    }
   } catch (err) {
     submitError.value = errorMessage(err);
   } finally {
@@ -140,7 +157,7 @@ onMounted(() => {
           Làm mới
         </a-button>
 
-        <a-button type="primary" @click="openCreateModal">
+        <a-button v-if="canCreate" type="primary" @click="openCreateModal">
           <template #icon><PlusOutlined /></template>
           Thêm vai trò
         </a-button>
@@ -167,8 +184,12 @@ onMounted(() => {
       v-else-if="roles.length === 0"
       type="empty"
       title="Chưa có vai trò nào"
-      message="Nhấn nút 'Thêm vai trò' để tạo vai trò mới."
-      action-text="Thêm vai trò"
+      :message="
+        canCreate
+          ? `Nhấn nút 'Thêm vai trò' để tạo vai trò mới.`
+          : `Không có vai trò nào để hiển thị.`
+      "
+      :action-text="canCreate ? 'Thêm vai trò' : ''"
       @action="openCreateModal"
     />
 
@@ -177,6 +198,8 @@ onMounted(() => {
       :roles="roles"
       :deleting-id="deletingId"
       :loading="loading"
+      :can-update="canUpdate"
+      :can-delete="canDelete"
       @edit="openEditModal"
       @delete="handleDeleteRole"
     />

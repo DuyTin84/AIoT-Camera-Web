@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { App as AntdApp } from "ant-design-vue";
 import { ReloadOutlined, PlusOutlined } from "@ant-design/icons-vue";
 
@@ -10,10 +10,18 @@ import {
   deletePermission,
 } from "../services/permission.api.js";
 import { errorMessage } from "../../../services/api.js";
+import { useAuth } from "../../auth/composables/useAuth.js";
+import { PERMISSIONS } from "../../../constants/rbac.constants.js";
 
 import AppStateBox from "../../../components/common/AppStateBox.vue";
 import PermissionTable from "../components/PermissionTable.vue";
 import PermissionFormModal from "../components/PermissionFormModal.vue";
+
+const { hasPermission } = useAuth();
+
+const canCreate = computed(() => hasPermission(PERMISSIONS.PERMISSION_CREATE));
+const canUpdate = computed(() => hasPermission(PERMISSIONS.PERMISSION_UPDATE));
+const canDelete = computed(() => hasPermission(PERMISSIONS.PERMISSION_DELETE));
 
 const { message, modal } = AntdApp.useApp();
 
@@ -123,7 +131,7 @@ onMounted(() => {
           Làm mới
         </a-button>
 
-        <a-button type="primary" @click="openCreateModal">
+        <a-button v-if="canCreate" type="primary" @click="openCreateModal">
           <template #icon><PlusOutlined /></template>
           Thêm quyền
         </a-button>
@@ -150,8 +158,12 @@ onMounted(() => {
       v-else-if="permissions.length === 0"
       type="empty"
       title="Chưa có quyền nào"
-      message="Nhấn nút 'Thêm quyền' để tạo quyền mới."
-      action-text="Thêm quyền"
+      :message="
+        canCreate
+          ? 'Nhấn nút \'Thêm quyền\' để tạo quyền mới.'
+          : 'Không có quyền nào để hiển thị.'
+      "
+      :action-text="canCreate ? 'Thêm quyền' : ''"
       @action="openCreateModal"
     />
 
@@ -160,6 +172,8 @@ onMounted(() => {
       :permissions="permissions"
       :deleting-id="deletingId"
       :loading="loading"
+      :can-update="canUpdate"
+      :can-delete="canDelete"
       @edit="openEditModal"
       @delete="handleDeletePermission"
     />

@@ -9,6 +9,11 @@ import {
   CloseOutlined,
 } from "@ant-design/icons-vue";
 
+import { useAuth } from "../../modules/auth/composables/useAuth.js";
+import { PERMISSIONS } from "../../constants/rbac.constants.js";
+
+const { hasPermission } = useAuth();
+
 defineProps({
   isMobile: {
     type: Boolean,
@@ -57,22 +62,25 @@ function handleMenuClick({ key }) {
       :selected-keys="selectedKeys"
       @click="handleMenuClick"
     >
-      <a-menu-item key="/devices">
+      <a-menu-item v-if="hasPermission(PERMISSIONS.DEVICE_READ)" key="/devices">
         <template #icon><VideoCameraOutlined /></template>
         Danh sách camera
       </a-menu-item>
 
-      <a-menu-item key="/users">
+      <a-menu-item v-if="hasPermission(PERMISSIONS.USER_READ)" key="/users">
         <template #icon><UserOutlined /></template>
         Danh sách người dùng
       </a-menu-item>
 
-      <a-menu-item key="/roles">
+      <a-menu-item v-if="hasPermission(PERMISSIONS.ROLE_READ)" key="/roles">
         <template #icon><SafetyOutlined /></template>
         Danh sách vai trò
       </a-menu-item>
 
-      <a-menu-item key="/permissions">
+      <a-menu-item
+        v-if="hasPermission(PERMISSIONS.PERMISSION_READ)"
+        key="/permissions"
+      >
         <template #icon><KeyOutlined /></template>
         Danh sách quyền
       </a-menu-item>

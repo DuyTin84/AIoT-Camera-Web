@@ -1,7 +1,8 @@
 <script setup>
+import { computed } from "vue";
 import { formatDateTime } from "../../../utils/date.util.js";
 
-defineProps({
+const props = defineProps({
   roles: {
     type: Array,
     default: () => [],
@@ -14,26 +15,46 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  canUpdate: {
+    type: Boolean,
+    default: false,
+  },
+  canDelete: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(["edit", "delete"]);
 
 const MAX_VISIBLE_PERMISSIONS = 3;
 
-const columns = [
-  { title: "STT", key: "index", width: 65 },
-  { title: "Mã vai trò", dataIndex: "code", key: "code", width: 160 },
-  { title: "Tên vai trò", dataIndex: "name", key: "name", width: 200 },
-  {
-    title: "Quyền hạn",
-    dataIndex: "permissions",
-    key: "permissions",
-    width: 280,
-  },
-  { title: "Mô tả", dataIndex: "description", key: "description" },
-  { title: "Ngày tạo", dataIndex: "createdAt", key: "createdAt", width: 180 },
-  { title: "Thao tác", key: "actions", align: "center", width: 150 },
-];
+const columns = computed(() => {
+  const baseColumns = [
+    { title: "STT", key: "index", width: 65 },
+    { title: "Mã vai trò", dataIndex: "code", key: "code", width: 160 },
+    { title: "Tên vai trò", dataIndex: "name", key: "name", width: 200 },
+    {
+      title: "Quyền hạn",
+      dataIndex: "permissions",
+      key: "permissions",
+      width: 280,
+    },
+    { title: "Mô tả", dataIndex: "description", key: "description" },
+    { title: "Ngày tạo", dataIndex: "createdAt", key: "createdAt", width: 180 },
+  ];
+
+  if (props.canUpdate || props.canDelete) {
+    baseColumns.push({
+      title: "Thao tác",
+      key: "actions",
+      align: "center",
+      width: 150,
+    });
+  }
+
+  return baseColumns;
+});
 </script>
 
 <template>
@@ -105,11 +126,16 @@ const columns = [
 
         <template v-else-if="column.key === 'actions'">
           <a-space>
-            <a-button size="small" @click="emit('edit', record)">
+            <a-button
+              v-if="canUpdate"
+              size="small"
+              @click="emit('edit', record)"
+            >
               Sửa
             </a-button>
 
             <a-button
+              v-if="canDelete"
               size="small"
               danger
               :loading="deletingId === record.id"

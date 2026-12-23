@@ -11,7 +11,7 @@ const { message } = AntdApp.useApp();
 
 const route = useRoute();
 const router = useRouter();
-const { login } = useAuth();
+const { login, getDefaultRoute, hasPermission } = useAuth();
 
 const formState = reactive({
   username: "",
@@ -66,15 +66,29 @@ async function handleSubmit() {
       password: formState.password,
     });
 
+    // const redirect = route.query.redirect;
+    // const target =
+    //   typeof redirect === "string" &&
+    //   redirect.startsWith("/") &&
+    //   !redirect.startsWith("//")
+    //     ? redirect
+    //     : getDefaultRoute();
+
+    // await router.replace(target);
+
     const redirect = route.query.redirect;
-    const target =
+    const isSafePath =
       typeof redirect === "string" &&
       redirect.startsWith("/") &&
-      !redirect.startsWith("//")
-        ? redirect
-        : "/devices";
+      !redirect.startsWith("//");
 
-    await router.replace(target);
+    const resolved = isSafePath ? router.resolve(redirect) : null;
+    const canAccessRedirect =
+      resolved?.meta?.requiresAuth &&
+      resolved.name !== "forbidden" &&
+      hasPermission(resolved.meta.permission);
+
+    await router.replace(canAccessRedirect ? redirect : getDefaultRoute());
 
     message.success("Đăng nhập thành công");
   } catch (err) {

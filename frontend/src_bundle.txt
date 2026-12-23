@@ -1,0 +1,4354 @@
+﻿===== assets\styles\main.css =====
+/* * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Arial", sans-serif;
+  background-color: #f1f5f9;
+  color: #1e293b;
+  line-height: 1.6;
+}
+
+h1 {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+
+a {
+  color: #2563eb;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+} */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #f1f5f9;
+  color: #1e293b;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+===== components\common\AppPagination.vue =====
+<script setup>
+const props = defineProps({
+  page: {
+    type: Number,
+    default: 1,
+  },
+  pageSize: {
+    type: Number,
+    default: 10,
+  },
+  totalPages: {
+    type: Number,
+    default: 0,
+  },
+  total: {
+    type: Number,
+    default: 0,
+  },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["change"]);
+
+// Xử lý khi người dùng bấm chuyển sang trang khác
+function handleChange(newPage) {
+  if (props.disabled) return; // Nếu đang bị disabled thì bỏ qua, không xử lý
+  emit("change", newPage);
+}
+</script>
+
+<template>
+  <div class="pagination-wrapper">
+    <a-pagination
+      :current="page"
+      :page-size="pageSize"
+      :total="total"
+      :disabled="disabled"
+      :show-size-changer="false"
+      show-less-items
+      :show-total="(t) => `Tổng: ${t}`"
+      @change="handleChange"
+    />
+  </div>
+</template>
+
+<style scoped>
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 0;
+}
+</style>
+
+===== components\common\AppStateBox.vue =====
+<script setup>
+defineProps({
+  type: {
+    type: String,
+    default: "empty",
+    validator: (value) => ["loading", "error", "empty"].includes(value),
+  },
+  title: {
+    type: String,
+    default: "",
+  },
+  message: {
+    type: String,
+    default: "",
+  },
+  actionText: {
+    type: String,
+    default: "",
+  },
+  actionDisabled: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["action"]);
+</script>
+
+<template>
+  <a-card class="state-card" :role="type === 'error' ? 'alert' : 'status'">
+    <div v-if="type === 'loading'" class="state-loading">
+      <a-spin size="large" />
+      <p v-if="title" class="state-title">{{ title }}</p>
+      <p v-if="message" class="state-message">{{ message }}</p>
+    </div>
+
+    <a-result
+      v-else-if="type === 'error'"
+      status="error"
+      :title="title || 'Đã xảy ra lỗi'"
+      :sub-title="message"
+    >
+      <template v-if="actionText" #extra>
+        <a-button
+          type="primary"
+          danger
+          :disabled="actionDisabled"
+          @click="emit('action')"
+        >
+          {{ actionText }}
+        </a-button>
+      </template>
+    </a-result>
+
+    <div v-else class="state-empty">
+      <a-empty :description="title || 'Không có dữ liệu'" />
+      <p v-if="message" class="state-message">{{ message }}</p>
+      <a-button
+        v-if="actionText"
+        type="primary"
+        :disabled="actionDisabled"
+        @click="emit('action')"
+      >
+        {{ actionText }}
+      </a-button>
+    </div>
+  </a-card>
+</template>
+
+<style scoped>
+.state-loading,
+.state-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 12px;
+  text-align: center;
+}
+
+.state-title {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.state-message {
+  margin: 0;
+  max-width: 480px;
+  font-size: 14px;
+  color: #64748b;
+}
+</style>
+
+===== components\layout\AppHeader.vue =====
+<script setup>
+import { useRouter } from "vue-router";
+import { App as AntdApp } from "ant-design-vue";
+import {
+  MenuOutlined,
+  LogoutOutlined,
+  UserOutlined,
+} from "@ant-design/icons-vue";
+import { useAuth } from "../../modules/auth/composables/useAuth.js";
+
+defineProps({
+  isMobile: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["open-menu"]);
+
+const { message } = AntdApp.useApp();
+const router = useRouter();
+const { user, logout } = useAuth();
+
+async function handleLogout() {
+  logout();
+  await router.replace({ name: "login" });
+  message.success("Đăng xuất thành công");
+}
+</script>
+
+<template>
+  <a-layout-header class="app-header">
+    <div class="header-left">
+      <a-button v-if="isMobile" type="text" @click="emit('open-menu')">
+        <template #icon><MenuOutlined /></template>
+      </a-button>
+      <span class="title">Hệ thống Quản lý camera</span>
+    </div>
+
+    <a-space :size="12">
+      <a-space v-if="user && !isMobile" :size="8">
+        <a-avatar size="small" style="background-color: #2563eb">
+          <template #icon><UserOutlined /></template>
+        </a-avatar>
+        <span class="user-name">{{ user.fullName || user.username }}</span>
+      </a-space>
+
+      <a-button @click="handleLogout">
+        <template #icon><LogoutOutlined /></template>
+      </a-button>
+    </a-space>
+  </a-layout-header>
+</template>
+
+<style scoped>
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  line-height: normal;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    padding: 0 16px;
+  }
+}
+</style>
+
+===== components\layout\AppSidebar.vue =====
+<script setup>
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import {
+  VideoCameraOutlined,
+  UserOutlined,
+  SafetyOutlined,
+  KeyOutlined,
+  CloseOutlined,
+} from "@ant-design/icons-vue";
+
+import { useAuth } from "../../modules/auth/composables/useAuth.js";
+import { PERMISSIONS } from "../../constants/rbac.constants.js";
+
+const { hasPermission } = useAuth();
+
+defineProps({
+  isMobile: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["close"]);
+
+const route = useRoute();
+const router = useRouter();
+
+const selectedKeys = computed(() => {
+  if (route.path.startsWith("/devices")) return ["/devices"];
+  if (route.path.startsWith("/users")) return ["/users"];
+  if (route.path.startsWith("/roles")) return ["/roles"];
+  if (route.path.startsWith("/permissions")) return ["/permissions"];
+  return [];
+});
+
+function handleMenuClick({ key }) {
+  if (route.path !== key) {
+    router.push(key);
+  }
+  emit("close");
+}
+</script>
+
+<template>
+  <div class="sidebar-inner">
+    <div class="sidebar-header">
+      <span class="brand">AIoT Camera</span>
+      <a-button
+        v-if="isMobile"
+        type="text"
+        class="close-btn"
+        @click="emit('close')"
+      >
+        <template #icon><CloseOutlined /></template>
+      </a-button>
+    </div>
+
+    <a-menu
+      theme="dark"
+      mode="inline"
+      :selected-keys="selectedKeys"
+      @click="handleMenuClick"
+    >
+      <a-menu-item v-if="hasPermission(PERMISSIONS.DEVICE_READ)" key="/devices">
+        <template #icon><VideoCameraOutlined /></template>
+        Danh sách camera
+      </a-menu-item>
+
+      <a-menu-item v-if="hasPermission(PERMISSIONS.USER_READ)" key="/users">
+        <template #icon><UserOutlined /></template>
+        Danh sách người dùng
+      </a-menu-item>
+
+      <a-menu-item v-if="hasPermission(PERMISSIONS.ROLE_READ)" key="/roles">
+        <template #icon><SafetyOutlined /></template>
+        Danh sách vai trò
+      </a-menu-item>
+
+      <a-menu-item
+        v-if="hasPermission(PERMISSIONS.PERMISSION_READ)"
+        key="/permissions"
+      >
+        <template #icon><KeyOutlined /></template>
+        Danh sách quyền
+      </a-menu-item>
+    </a-menu>
+  </div>
+</template>
+
+<style scoped>
+.sidebar-inner {
+  height: 100%;
+  background: #001529;
+}
+
+.sidebar-header {
+  height: 64px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.brand {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.close-btn {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.close-btn:hover {
+  color: #ffffff;
+}
+</style>
+
+===== constants\rbac.constants.js =====
+export const PERMISSIONS = {
+  DEVICE_READ: "device:read",
+
+  USER_READ: "user:read",
+  USER_CREATE: "user:create",
+  USER_UPDATE: "user:update",
+  USER_DELETE: "user:delete",
+
+  ROLE_READ: "role:read",
+  ROLE_CREATE: "role:create",
+  ROLE_UPDATE: "role:update",
+  ROLE_DELETE: "role:delete",
+
+  PERMISSION_READ: "permission:read",
+  PERMISSION_CREATE: "permission:create",
+  PERMISSION_UPDATE: "permission:update",
+  PERMISSION_DELETE: "permission:delete",
+};
+
+===== layouts\MainLayout.vue =====
+<script setup>
+import { ref, computed, watch } from "vue";
+import { useRoute } from "vue-router";
+import { Grid } from "ant-design-vue";
+
+import AppSidebar from "../components/layout/AppSidebar.vue";
+import AppHeader from "../components/layout/AppHeader.vue";
+
+const route = useRoute();
+const screens = Grid.useBreakpoint();
+
+const isMobile = computed(() => screens.value.md === false);
+const isSidebarOpen = ref(false);
+
+function openSidebar() {
+  isSidebarOpen.value = true;
+}
+
+function closeSidebar() {
+  isSidebarOpen.value = false;
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    closeSidebar();
+  },
+);
+
+watch(isMobile, (mobile) => {
+  if (!mobile) {
+    closeSidebar();
+  }
+});
+</script>
+
+<template>
+  <a-layout class="main-layout">
+    <a-layout-sider
+      v-if="!isMobile"
+      :width="240"
+      theme="dark"
+      class="desktop-sider"
+    >
+      <AppSidebar :is-mobile="false" />
+    </a-layout-sider>
+
+    <a-drawer
+      v-else
+      :open="isSidebarOpen"
+      placement="left"
+      :width="260"
+      :closable="false"
+      :body-style="{ padding: 0, background: '#001529' }"
+      @close="closeSidebar"
+    >
+      <AppSidebar :is-mobile="true" @close="closeSidebar" />
+    </a-drawer>
+
+    <a-layout>
+      <AppHeader :is-mobile="isMobile" @open-menu="openSidebar" />
+
+      <a-layout-content class="page-content">
+        <RouterView />
+      </a-layout-content>
+    </a-layout>
+  </a-layout>
+</template>
+
+<style scoped>
+.main-layout {
+  min-height: 100vh;
+}
+
+.desktop-sider {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.page-content {
+  padding: 24px;
+  background: #f1f5f9;
+}
+
+@media (max-width: 768px) {
+  .page-content {
+    padding: 16px;
+  }
+}
+</style>
+
+===== modules\auth\composables\useAuth.js =====
+import { ref, computed } from "vue";
+import { loginApi, getMeApi } from "../services/auth.api.js";
+import { PERMISSIONS } from "../../../constants/rbac.constants.js";
+
+const ACCESS_TOKEN_KEY = "accessToken";
+const AUTH_USER_KEY = "authUser";
+
+function loadStoredUser() {
+  try {
+    const raw = localStorage.getItem(AUTH_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    localStorage.removeItem(AUTH_USER_KEY);
+    return null;
+  }
+}
+
+const token = ref(localStorage.getItem(ACCESS_TOKEN_KEY) || "");
+const user = ref(loadStoredUser());
+let isSessionVerified = false;
+
+const isAuthenticated = computed(() => Boolean(token.value));
+const roles = computed(() => user.value?.roles || []);
+const permissions = computed(() => user.value?.permissions || []);
+//Kiem tra xem user co phai admin hay khong
+const isAdmin = computed(() =>
+  roles.value.some((role) => role.code === "admin"),
+);
+
+//Kiem tra xem quyen he thong co ton tai trong danh sach quyen cua user hay khong
+function hasPermission(permissionCode) {
+  if (!permissionCode) return true;
+  return permissions.value.includes(permissionCode);
+}
+
+//Chi can co 1 trong cac quyen trong danh sach quyen thi tra ve true
+function hasAnyPermission(permissionCodes = []) {
+  return permissionCodes.some((code) => permissions.value.includes(code));
+}
+
+// Lay ra route mac dinh dua tren quyen cua user
+function getDefaultRoute() {
+  if (hasPermission(PERMISSIONS.DEVICE_READ)) return "/devices";
+  if (hasPermission(PERMISSIONS.USER_READ)) return "/users";
+  if (hasPermission(PERMISSIONS.ROLE_READ)) return "/roles";
+  if (hasPermission(PERMISSIONS.PERMISSION_READ)) return "/permissions";
+  return "/403";
+}
+
+// Luu thong tin dang nhap vao state va localStorage
+function setAuth(accessToken, userData) {
+  token.value = accessToken;
+  user.value = userData;
+  isSessionVerified = true;
+
+  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userData));
+}
+
+// Xoa thong tin dang nhap khoi state va localStorage
+function clearAuth() {
+  token.value = "";
+  user.value = null;
+  isSessionVerified = false;
+
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(AUTH_USER_KEY);
+}
+
+// Thuc hien dang nhap va luu thong tin dang nhap
+async function login(credentials) {
+  const result = await loginApi(credentials);
+  setAuth(result.data.accessToken, result.data.user);
+  return result.data;
+}
+
+function logout() {
+  clearAuth();
+}
+
+//Lay thong tin moi nhat cua user tu server va cap nhat vao state va localStorage
+async function refreshUser() {
+  if (!token.value) {
+    return false;
+  }
+
+  try {
+    const result = await getMeApi();
+    user.value = result.data;
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(result.data));
+    isSessionVerified = true;
+    return true;
+  } catch (error) {
+    const status = error.response?.status;
+    if (status === 401 || status === 403) {
+      clearAuth();
+      return false;
+    }
+
+    return true;
+  }
+}
+
+//Tranh goi API getMe nhieu lan khi user chuyen trang
+async function ensureAuth() {
+  if (!token.value) {
+    return false;
+  }
+
+  if (isSessionVerified) {
+    return true;
+  }
+
+  return refreshUser();
+}
+
+export function useAuth() {
+  return {
+    token,
+    user,
+    roles,
+    permissions,
+    isAdmin,
+    isAuthenticated,
+    hasPermission,
+    hasAnyPermission,
+    getDefaultRoute,
+    login,
+    logout,
+    clearAuth,
+    ensureAuth,
+    refreshUser,
+  };
+}
+
+===== modules\auth\services\auth.api.js =====
+import api from "../../../services/api.js";
+
+export async function loginApi(payload) {
+  const response = await api.post("/auth/login", payload);
+  return response.data;
+}
+
+export async function getMeApi() {
+  const response = await api.get("/auth/me");
+  return response.data;
+}
+
+===== modules\auth\views\ForbiddenView.vue =====
+<script setup>
+import { computed } from "vue";
+import { useRouter } from "vue-router";
+import { useAuth } from "../composables/useAuth.js";
+
+const router = useRouter();
+const { getDefaultRoute, logout } = useAuth();
+
+const defaultRoute = computed(() => getDefaultRoute()); //Tim trang mac dinh duoc phep truy cap dua tren quyen cua user, neu khong co thi tra ve trang 403
+const hasAccessiblePage = computed(() => defaultRoute.value !== "/403"); //Tai khoan con trang duoc phep truy cap vao trang nao khac trang 403 hay khong
+
+//Chuyen huong ve trang mac dinh duoc phep truy cap
+function goHome() {
+  router.replace(defaultRoute.value);
+}
+
+//Dang xuat khoi he thong va chuyen huong ve trang login
+async function handleLogout() {
+  logout();
+  await router.replace({ name: "login" });
+}
+</script>
+<template>
+  <a-card class="forbidden-card">
+    <a-result
+      status="403"
+      title="403 - Không có quyền truy cập"
+      sub-title="Tài khoản của bạn không có quyền thực hiện hoặc xem trang này."
+    >
+      <template #extra>
+        <a-space>
+          <a-button v-if="hasAccessiblePage" type="primary" @click="goHome">
+            Quay về trang chính
+          </a-button>
+          <a-button @click="handleLogout">Đăng xuất</a-button>
+        </a-space>
+      </template>
+    </a-result>
+  </a-card>
+</template>
+
+<style scoped>
+.forbidden-card {
+  max-width: 640px;
+  margin: 24px auto;
+}
+</style>
+
+===== modules\auth\views\LoginView.vue =====
+<script setup>
+import { reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { App as AntdApp } from "ant-design-vue";
+import { UserOutlined, LockOutlined } from "@ant-design/icons-vue";
+
+import { useAuth } from "../composables/useAuth.js";
+import { errorMessage } from "../../../services/api.js";
+
+const { message } = AntdApp.useApp();
+
+const route = useRoute();
+const router = useRouter();
+const { login, getDefaultRoute } = useAuth();
+
+const formState = reactive({
+  username: "",
+  password: "",
+});
+
+const error = ref("");
+const submitting = ref(false);
+
+const rules = {
+  username: [
+    {
+      required: true,
+      validator: (_, value) => {
+        if (!value || !value.trim()) {
+          return Promise.reject("Vui lòng nhập tên đăng nhập.");
+        }
+        if (value.trim().length < 3 || value.trim().length > 50) {
+          return Promise.reject(
+            "Tên đăng nhập phải có độ dài từ 3 đến 50 ký tự.",
+          );
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+  password: [
+    {
+      required: true,
+      validator: (_, value) => {
+        if (!value || !value.trim()) {
+          return Promise.reject("Vui lòng nhập mật khẩu.");
+        }
+        if (value.trim().length < 6 || value.trim().length > 50) {
+          return Promise.reject("Mật khẩu phải có độ dài từ 6 đến 50 ký tự.");
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+};
+
+async function handleSubmit() {
+  error.value = "";
+  submitting.value = true;
+
+  try {
+    await login({
+      username: formState.username.trim(),
+      password: formState.password,
+    });
+
+    const redirect = route.query.redirect;
+    const target =
+      typeof redirect === "string" &&
+      redirect.startsWith("/") &&
+      !redirect.startsWith("//")
+        ? redirect
+        : getDefaultRoute();
+
+    await router.replace(target);
+
+    message.success("Đăng nhập thành công");
+  } catch (err) {
+    error.value = errorMessage(err);
+  } finally {
+    submitting.value = false;
+  }
+}
+</script>
+
+<template>
+  <main class="login-page">
+    <a-card class="login-card" :body-style="{ padding: '28px 24px' }">
+      <div class="login-header">
+        <h1>AIoT Camera</h1>
+        <a-typography-text type="secondary">
+          Đăng nhập để truy cập vào hệ thống
+        </a-typography-text>
+      </div>
+
+      <a-form
+        :model="formState"
+        :rules="rules"
+        layout="vertical"
+        @finish="handleSubmit"
+      >
+        <a-form-item label="Tên đăng nhập" name="username">
+          <a-input
+            v-model:value="formState.username"
+            size="large"
+            autocomplete="username"
+            placeholder="Nhập tên đăng nhập"
+            :disabled="submitting"
+          >
+            <template #prefix>
+              <UserOutlined style="color: #94a3b8" />
+            </template>
+          </a-input>
+        </a-form-item>
+
+        <a-form-item label="Mật khẩu" name="password">
+          <a-input-password
+            v-model:value="formState.password"
+            size="large"
+            autocomplete="current-password"
+            placeholder="Nhập mật khẩu"
+            :disabled="submitting"
+          >
+            <template #prefix>
+              <LockOutlined style="color: #94a3b8" />
+            </template>
+          </a-input-password>
+        </a-form-item>
+
+        <a-alert
+          v-if="error"
+          type="error"
+          :message="error"
+          show-icon
+          class="form-alert"
+        />
+
+        <a-form-item style="margin-bottom: 0">
+          <a-button
+            type="primary"
+            html-type="submit"
+            size="large"
+            block
+            :loading="submitting"
+          >
+            Đăng nhập
+          </a-button>
+        </a-form-item>
+      </a-form>
+    </a-card>
+  </main>
+</template>
+
+<style scoped>
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: #f1f5f9;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.login-header h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: #0f172a;
+}
+
+.form-alert {
+  margin-bottom: 16px;
+}
+</style>
+
+===== modules\device\components\DeviceFilter.vue =====
+<script setup>
+import { computed } from "vue";
+import { SearchOutlined } from "@ant-design/icons-vue";
+
+const props = defineProps({
+  keyword: {
+    type: String,
+    default: "",
+  },
+  status: {
+    type: String,
+    default: "all",
+  },
+  totalCount: {
+    type: Number,
+    default: 0,
+  },
+  filteredCount: {
+    type: Number,
+    default: 0,
+  },
+});
+
+const emit = defineEmits(["update:keyword", "update:status", "reset"]);
+
+const statusOptions = [
+  { value: "all", label: "Tất cả trạng thái" },
+  { value: "online", label: "Online" },
+  { value: "offline", label: "Offline" },
+  { value: "unknown", label: "Unknown" },
+];
+
+const hasActiveFilters = computed(() => {
+  return props.keyword !== "" || props.status !== "all";
+});
+
+function handleKeywordChange(value) {
+  emit("update:keyword", value ?? "");
+}
+
+function handleStatusChange(value) {
+  emit("update:status", value);
+}
+
+function handleReset() {
+  emit("reset");
+}
+</script>
+
+<template>
+  <a-card size="small" :body-style="{ padding: '16px' }">
+    <div class="device-filter__controls">
+      <div class="device-filter__field device-filter__field--search">
+        <label class="device-filter__label" for="device-search">Tìm kiếm</label>
+        <a-input
+          id="device-search"
+          :value="keyword"
+          allow-clear
+          placeholder="Nhập tên hoặc mã (VD: CAMERATEST001)..."
+          @update:value="handleKeywordChange"
+        >
+          <template #prefix>
+            <SearchOutlined style="color: #94a3b8" />
+          </template>
+        </a-input>
+      </div>
+
+      <div class="device-filter__field device-filter__field--status">
+        <label class="device-filter__label" for="device-status"
+          >Trạng thái</label
+        >
+        <a-select
+          id="device-status"
+          :value="status"
+          :options="statusOptions"
+          style="width: 100%"
+          @change="handleStatusChange"
+        />
+      </div>
+
+      <div class="device-filter__actions">
+        <a-button :disabled="!hasActiveFilters" @click="handleReset">
+          Xóa bộ lọc
+        </a-button>
+      </div>
+    </div>
+
+    <div v-if="totalCount > 0" class="device-filter__meta">
+      <a-typography-text type="secondary">
+        Hiển thị <strong>{{ filteredCount }}</strong> /
+        <strong>{{ totalCount }}</strong> camera
+      </a-typography-text>
+    </div>
+  </a-card>
+</template>
+
+<style scoped>
+.device-filter__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.device-filter__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.device-filter__field--search {
+  flex: 1 1 260px;
+}
+
+.device-filter__field--status {
+  flex: 0 1 200px;
+}
+
+.device-filter__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.device-filter__meta {
+  margin-top: 12px;
+  font-size: 13px;
+}
+</style>
+
+===== modules\device\components\DeviceInfo.vue =====
+<script setup>
+import DeviceStatusBadge from "./DeviceStatusBadge.vue";
+import { formatDateTime } from "../../../utils/date.util.js";
+
+defineProps({
+  device: {
+    type: Object,
+    required: true,
+  },
+});
+</script>
+
+<template>
+  <a-card title="Thông tin thiết bị" size="small" class="info-card">
+    <a-descriptions
+      bordered
+      size="small"
+      layout="horizontal"
+      :column="1"
+      :label-style="{ width: '145px', whiteSpace: 'nowrap' }"
+    >
+      <a-descriptions-item label="Mã camera">
+        <strong>{{ device.cameraCode }}</strong>
+      </a-descriptions-item>
+
+      <a-descriptions-item label="Trạng thái">
+        <DeviceStatusBadge :status="device.status" />
+      </a-descriptions-item>
+
+      <a-descriptions-item label="Hoạt động gần nhất">
+        {{ formatDateTime(device.lastSeenAt) }}
+      </a-descriptions-item>
+    </a-descriptions>
+  </a-card>
+</template>
+
+<style scoped>
+.info-card {
+  height: 100%;
+}
+</style>
+
+===== modules\device\components\DeviceStatusBadge.vue =====
+<script setup>
+import { computed } from "vue";
+
+const props = defineProps({
+  status: {
+    type: String,
+    default: "unknown",
+  },
+});
+
+const statusMap = {
+  online: {
+    label: "Online",
+    tagColor: "success",
+    badgeStatus: "success",
+  },
+  offline: {
+    label: "Offline",
+    tagColor: "error",
+    badgeStatus: "error",
+  },
+  unknown: {
+    label: "Unknown",
+    tagColor: "default",
+    badgeStatus: "default",
+  },
+};
+
+const currentStatus = computed(() => {
+  return statusMap[props.status] || statusMap.unknown;
+});
+</script>
+
+<template>
+  <a-tag :color="currentStatus.tagColor" class="status-tag">
+    <a-badge :status="currentStatus.badgeStatus" />
+    <span>{{ currentStatus.label }}</span>
+  </a-tag>
+</template>
+
+<style scoped>
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: 0;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-weight: 500;
+}
+</style>
+
+===== modules\device\components\DeviceSummary.vue =====
+<script setup>
+import { computed } from "vue";
+
+const props = defineProps({
+  devices: {
+    type: Array,
+    default: () => [],
+  },
+});
+
+const summary = computed(() => {
+  const total = props.devices.length;
+  const online = props.devices.filter(
+    (device) => device.status === "online",
+  ).length;
+  const offline = props.devices.filter(
+    (device) => device.status === "offline",
+  ).length;
+
+  return {
+    total,
+    online,
+    offline,
+    unknown: total - online - offline,
+  };
+});
+
+const statItems = computed(() => [
+  {
+    key: "total",
+    title: "Tổng camera",
+    value: summary.value.total,
+    color: "#2563eb",
+  },
+  {
+    key: "online",
+    title: "Online",
+    value: summary.value.online,
+    color: "#15803d",
+  },
+  {
+    key: "offline",
+    title: "Offline",
+    value: summary.value.offline,
+    color: "#b91c1c",
+  },
+  {
+    key: "unknown",
+    title: "Unknown",
+    value: summary.value.unknown,
+    color: "#64748b",
+  },
+]);
+</script>
+
+<template>
+  <a-row :gutter="[16, 16]">
+    <a-col v-for="item in statItems" :key="item.key" :xs="12" :md="6">
+      <a-card size="small" :body-style="{ padding: '16px 20px' }">
+        <a-statistic
+          :title="item.title"
+          :value="item.value"
+          :value-style="{
+            color: item.color,
+            fontWeight: 700,
+            fontSize: '28px',
+          }"
+        />
+      </a-card>
+    </a-col>
+  </a-row>
+</template>
+
+===== modules\device\components\DeviceTable.vue =====
+<script setup>
+import DeviceStatusBadge from "./DeviceStatusBadge.vue";
+import { formatDateTime } from "../../../utils/date.util.js";
+
+defineProps({
+  devices: {
+    type: Array,
+    default: () => [],
+  },
+});
+
+const columns = [
+  { title: "STT", key: "index", width: 70 },
+  { title: "Mã camera", dataIndex: "cameraCode", key: "cameraCode" },
+  { title: "Trạng thái", dataIndex: "status", key: "status", width: 140 },
+  { title: "Hoạt động gần nhất", dataIndex: "lastSeenAt", key: "lastSeenAt" },
+  { title: "Thao tác", key: "actions", width: 140 },
+];
+</script>
+
+<template>
+  <a-card :body-style="{ padding: 0 }" class="table-card">
+    <a-table
+      :columns="columns"
+      :data-source="devices"
+      row-key="_id"
+      :pagination="false"
+      :scroll="{ x: 'max-content' }"
+    >
+      <template #bodyCell="{ column, record, index }">
+        <template v-if="column.key === 'index'">
+          {{ index + 1 }}
+        </template>
+
+        <template v-else-if="column.key === 'cameraCode'">
+          <strong>{{ record.cameraCode }}</strong>
+        </template>
+
+        <template v-else-if="column.key === 'status'">
+          <DeviceStatusBadge :status="record.status" />
+        </template>
+
+        <template v-else-if="column.key === 'lastSeenAt'">
+          {{ formatDateTime(record.lastSeenAt) }}
+        </template>
+
+        <template v-else-if="column.key === 'actions'">
+          <RouterLink
+            :to="{ name: 'device-detail', params: { id: record._id } }"
+            class="detail-link"
+          >
+            Xem chi tiết
+          </RouterLink>
+        </template>
+      </template>
+    </a-table>
+  </a-card>
+</template>
+
+<style scoped>
+.table-card {
+  overflow: hidden;
+}
+
+.detail-link {
+  font-weight: 500;
+}
+</style>
+
+===== modules\device\components\TelemetrySummary.vue =====
+<script setup>
+import { formatDateTime } from "../../../utils/date.util.js";
+
+defineProps({
+  telemetry: {
+    type: Object,
+    default: null,
+  },
+});
+
+function getProgressColor(value, defaultColor) {
+  const num = Number(value) || 0;
+  if (num >= 80) return "#dc2626";
+  return defaultColor;
+}
+</script>
+
+<template>
+  <a-card title="Telemetry mới nhất" size="small" class="summary-card">
+    <template v-if="telemetry" #extra>
+      <a-typography-text type="secondary" style="font-size: 12px">
+        Ghi nhận: {{ formatDateTime(telemetry.recordedAt) }}
+      </a-typography-text>
+    </template>
+
+    <a-row v-if="telemetry" :gutter="[12, 12]">
+      <a-col :xs="24" :sm="8">
+        <div class="metric-box">
+          <a-statistic
+            title="Nhiệt độ"
+            :value="telemetry.temperature ?? '--'"
+            :suffix="telemetry.temperature != null ? '°C' : ''"
+            :value-style="{
+              color: '#ea580c',
+              fontWeight: 700,
+              fontSize: '22px',
+            }"
+          />
+        </div>
+      </a-col>
+
+      <a-col :xs="24" :sm="8">
+        <div class="metric-box">
+          <a-statistic
+            title="CPU Usage"
+            :value="telemetry.cpuUsage ?? 0"
+            suffix="%"
+            :value-style="{
+              color: '#2563eb',
+              fontWeight: 700,
+              fontSize: '22px',
+            }"
+          />
+          <a-progress
+            :percent="Number(telemetry.cpuUsage) || 0"
+            :show-info="false"
+            size="small"
+            :stroke-color="getProgressColor(telemetry.cpuUsage, '#2563eb')"
+          />
+        </div>
+      </a-col>
+
+      <a-col :xs="24" :sm="8">
+        <div class="metric-box">
+          <a-statistic
+            title="Memory Usage"
+            :value="telemetry.memoryUsage ?? 0"
+            suffix="%"
+            :value-style="{
+              color: '#7c3aed',
+              fontWeight: 700,
+              fontSize: '22px',
+            }"
+          />
+          <a-progress
+            :percent="Number(telemetry.memoryUsage) || 0"
+            :show-info="false"
+            size="small"
+            :stroke-color="getProgressColor(telemetry.memoryUsage, '#7c3aed')"
+          />
+        </div>
+      </a-col>
+    </a-row>
+
+    <a-empty v-else description="Chưa có dữ liệu telemetry" />
+  </a-card>
+</template>
+
+<style scoped>
+.summary-card {
+  height: 100%;
+}
+
+.metric-box {
+  padding: 10px 14px;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  background: #fafafa;
+  height: 100%;
+}
+</style>
+
+===== modules\device\components\TelemetryTable.vue =====
+<script setup>
+import DeviceStatusBadge from "./DeviceStatusBadge.vue";
+import { formatDateTime } from "../../../utils/date.util.js";
+
+defineProps({
+  telemetry: {
+    type: Array,
+    default: () => [],
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const columns = [
+  { title: "Thời gian ghi nhận", dataIndex: "recordedAt", key: "recordedAt" },
+  { title: "Thời gian tiếp nhận", dataIndex: "receivedAt", key: "receivedAt" },
+  {
+    title: "Trạng thái ghi nhận",
+    dataIndex: "reportedStatus",
+    key: "reportedStatus",
+    width: 150,
+  },
+  {
+    title: "Nhiệt độ",
+    dataIndex: "temperature",
+    key: "temperature",
+    width: 110,
+  },
+  { title: "CPU", dataIndex: "cpuUsage", key: "cpuUsage", width: 90 },
+  { title: "RAM", dataIndex: "memoryUsage", key: "memoryUsage", width: 90 },
+];
+</script>
+
+<template>
+  <a-table
+    size="small"
+    :columns="columns"
+    :data-source="telemetry"
+    :loading="loading"
+    row-key="_id"
+    :pagination="false"
+    :scroll="{ x: 'max-content' }"
+  >
+    <template #bodyCell="{ column, record }">
+      <template v-if="column.key === 'recordedAt'">
+        {{ formatDateTime(record.recordedAt) }}
+      </template>
+
+      <template v-else-if="column.key === 'receivedAt'">
+        {{ formatDateTime(record.receivedAt) }}
+      </template>
+
+      <template v-else-if="column.key === 'reportedStatus'">
+        <DeviceStatusBadge :status="record.reportedStatus" />
+      </template>
+
+      <template v-else-if="column.key === 'temperature'">
+        {{ record.temperature }} °C
+      </template>
+
+      <template v-else-if="column.key === 'cpuUsage'">
+        {{ record.cpuUsage }}%
+      </template>
+
+      <template v-else-if="column.key === 'memoryUsage'">
+        {{ record.memoryUsage }}%
+      </template>
+    </template>
+  </a-table>
+</template>
+
+===== modules\device\services\device.api.js =====
+import api from "../../../services/api.js";
+
+//1. Lay danh sach camera
+export async function getDevices() {
+  const response = await api.get("/devices");
+
+  return response.data;
+}
+
+//2. Lay thong tin chi tiet camera
+export async function getDeviceDetail(id, config = {}) {
+  //config = {} cho phép truyền thêm tùy chọn của Axios khi cần (ví dụ signal để hủy request khi chuyển trang)
+  const response = await api.get(`/devices/${id}`, config);
+
+  return response.data;
+}
+
+//3. Lay lich su telemetry
+export async function getDeviceTelemetry(
+  id,
+  page = 1,
+  limit = 10,
+  config = {},
+) {
+  const response = await api.get(`/devices/${id}/telemetry`, {
+    ...config,
+    params: {
+      page,
+      limit,
+    },
+  });
+
+  return response.data;
+}
+
+===== modules\device\views\DeviceDetailView.vue =====
+<script setup>
+import { ref, watch } from "vue";
+import { useRouter } from "vue-router";
+import {
+  ArrowLeftOutlined,
+  ReloadOutlined,
+  LeftOutlined,
+} from "@ant-design/icons-vue";
+
+import { getDeviceDetail, getDeviceTelemetry } from "../services/device.api.js";
+import { errorMessage } from "../../../services/api.js";
+
+import DeviceInfo from "../components/DeviceInfo.vue";
+import TelemetrySummary from "../components/TelemetrySummary.vue";
+import TelemetryTable from "../components/TelemetryTable.vue";
+
+import AppPagination from "../../../components/common/AppPagination.vue";
+import AppStateBox from "../../../components/common/AppStateBox.vue";
+
+const props = defineProps({
+  id: {
+    type: String,
+    required: true,
+  },
+});
+
+const router = useRouter();
+
+// Dữ liệu
+const device = ref(null);
+const telemetry = ref([]);
+const pagination = ref(null);
+
+// Phân trang
+const page = ref(1);
+const limit = ref(10);
+
+// Trạng thái
+const loadingDevice = ref(true);
+const loadingTelemetry = ref(true);
+const deviceError = ref("");
+const telemetryError = ref("");
+
+// Dùng để kích hoạt làm mới dữ liệu
+const deviceRefreshKey = ref(0);
+const telemetryRefreshKey = ref(0);
+
+async function fetchDevice(id, signal) {
+  loadingDevice.value = true;
+  deviceError.value = "";
+
+  try {
+    const result = await getDeviceDetail(id, { signal });
+    if (signal.aborted) return;
+    device.value = result.data;
+  } catch (err) {
+    if (!signal.aborted) {
+      deviceError.value = errorMessage(err);
+    }
+  } finally {
+    if (!signal.aborted) {
+      loadingDevice.value = false;
+    }
+  }
+}
+
+async function fetchTelemetry(id, signal) {
+  loadingTelemetry.value = true;
+  telemetryError.value = "";
+
+  try {
+    const result = await getDeviceTelemetry(id, page.value, limit.value, {
+      signal,
+    });
+    if (signal.aborted) return;
+    telemetry.value = result.data;
+    pagination.value = result.pagination;
+  } catch (err) {
+    if (!signal.aborted) {
+      telemetryError.value = errorMessage(err);
+    }
+  } finally {
+    if (!signal.aborted) {
+      loadingTelemetry.value = false;
+    }
+  }
+}
+
+function handlePageChange(newPage) {
+  page.value = newPage;
+}
+
+function retryDevice() {
+  deviceRefreshKey.value++;
+}
+
+function retryTelemetry() {
+  telemetryRefreshKey.value++;
+}
+
+function refreshData() {
+  deviceRefreshKey.value++;
+  telemetryRefreshKey.value++;
+}
+
+// Chỉ reset toàn bộ state khi chuyển sang camera khác
+watch(
+  () => props.id,
+  () => {
+    device.value = null;
+    telemetry.value = [];
+    page.value = 1;
+    pagination.value = null;
+    deviceError.value = "";
+    telemetryError.value = "";
+  },
+  { flush: "sync" },
+);
+
+watch(
+  [() => props.id, deviceRefreshKey],
+  ([id], oldValues, onCleanup) => {
+    const controller = new AbortController();
+    onCleanup(() => {
+      controller.abort();
+    });
+    fetchDevice(id, controller.signal);
+  },
+  { immediate: true },
+);
+
+watch(
+  [() => props.id, page, limit, telemetryRefreshKey],
+  ([id], oldValues, onCleanup) => {
+    const controller = new AbortController();
+    onCleanup(() => {
+      controller.abort();
+    });
+    fetchTelemetry(id, controller.signal);
+  },
+  { immediate: true },
+);
+</script>
+
+<template>
+  <section class="device-detail">
+    <div class="page-header">
+      <div class="header-left">
+        <a-button @click="router.push('/devices')">
+          <template #icon><LeftOutlined /></template>
+        </a-button>
+        <h1>Chi tiết camera</h1>
+      </div>
+
+      <a-button
+        type="primary"
+        :loading="loadingDevice || loadingTelemetry"
+        @click="refreshData"
+      >
+        <template #icon><ReloadOutlined /></template>
+        Làm mới
+      </a-button>
+    </div>
+
+    <!-- Chỉ hiện StateBox full khi tải lần đầu (chưa có device) -->
+    <AppStateBox
+      v-if="loadingDevice && !device"
+      type="loading"
+      title="Đang tải thông tin camera..."
+      message="Vui lòng chờ trong giây lát."
+    />
+
+    <AppStateBox
+      v-else-if="deviceError"
+      type="error"
+      title="Lỗi khi tải thông tin camera"
+      :message="deviceError"
+      action-text="Thử lại"
+      @action="refreshData"
+    />
+
+    <template v-else-if="device">
+      <!-- Gộp Thông tin thiết bị + Telemetry mới nhất trên cùng 1 hàng -->
+      <a-spin :spinning="loadingDevice">
+        <a-row :gutter="[12, 12]">
+          <a-col :xs="24" :lg="10" :xl="9">
+            <DeviceInfo :device="device" />
+          </a-col>
+
+          <a-col :xs="24" :lg="14" :xl="15">
+            <TelemetrySummary :telemetry="device.latestTelemetry" />
+          </a-col>
+        </a-row>
+      </a-spin>
+
+      <!-- Lịch sử telemetry -->
+      <AppStateBox
+        v-if="telemetryError"
+        type="error"
+        title="Lỗi khi tải lịch sử telemetry"
+        :message="telemetryError"
+        action-text="Thử lại"
+        :action-disabled="loadingTelemetry"
+        @action="retryTelemetry"
+      />
+
+      <AppStateBox
+        v-else-if="!loadingTelemetry && telemetry.length === 0"
+        type="empty"
+        title="Chưa có dữ liệu telemetry"
+        message="Camera này chưa gửi bất kỳ dữ liệu telemetry nào."
+        action-text="Tải lại"
+        @action="retryTelemetry"
+      />
+
+      <a-card
+        v-else
+        title="Lịch sử telemetry"
+        :body-style="{ padding: 0 }"
+        class="history-card"
+      >
+        <TelemetryTable :telemetry="telemetry" :loading="loadingTelemetry" />
+
+        <div v-if="pagination" class="table-pagination">
+          <AppPagination
+            :page="page"
+            :page-size="limit"
+            :total-pages="pagination.totalPages"
+            :total="pagination.total"
+            :disabled="loadingTelemetry"
+            @change="handlePageChange"
+          />
+        </div>
+      </a-card>
+    </template>
+
+    <AppStateBox
+      v-else
+      type="empty"
+      title="Không tìm thấy camera"
+      message="Camera này không tồn tại hoặc đã bị xóa."
+      action-text="Thử lại"
+      @action="retryDevice"
+    />
+  </section>
+</template>
+
+<style scoped>
+.device-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.history-card {
+  overflow: hidden;
+}
+
+.table-pagination {
+  padding: 0 16px;
+  border-top: 1px solid #f0f0f0;
+}
+</style>
+
+===== modules\device\views\DeviceListView.vue =====
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { ReloadOutlined } from "@ant-design/icons-vue";
+
+import { getDevices } from "../services/device.api.js";
+import { errorMessage } from "../../../services/api.js";
+
+import AppStateBox from "../../../components/common/AppStateBox.vue";
+import DeviceSummary from "../components/DeviceSummary.vue";
+import DeviceFilter from "../components/DeviceFilter.vue";
+import DeviceTable from "../components/DeviceTable.vue";
+
+const devices = ref([]);
+const loading = ref(true);
+const hasLoaded = ref(false);
+const error = ref("");
+
+const keyword = ref("");
+const selectedStatus = ref("all");
+
+const filteredDevices = computed(() => {
+  const normalizedKeyword = keyword.value.trim().toLowerCase();
+
+  return devices.value.filter((device) => {
+    const matchesStatus =
+      selectedStatus.value === "all" || device.status === selectedStatus.value;
+
+    if (!matchesStatus) {
+      return false;
+    }
+
+    if (!normalizedKeyword) {
+      return true;
+    }
+
+    const name = (device.name || "").toLowerCase();
+    const cameraCode = (device.cameraCode || "").toLowerCase();
+
+    return (
+      name.includes(normalizedKeyword) || cameraCode.includes(normalizedKeyword)
+    );
+  });
+});
+
+function resetFilters() {
+  keyword.value = "";
+  selectedStatus.value = "all";
+}
+
+async function fetchDevices() {
+  loading.value = true;
+  error.value = "";
+
+  try {
+    const result = await getDevices();
+    devices.value = result.data || [];
+    hasLoaded.value = true;
+  } catch (err) {
+    error.value = errorMessage(err);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  fetchDevices();
+});
+</script>
+
+<template>
+  <section class="device-page">
+    <div class="page-header">
+      <h1>Danh sách camera</h1>
+
+      <a-button type="primary" :loading="loading" @click="fetchDevices">
+        <template #icon><ReloadOutlined /></template>
+        Làm mới
+      </a-button>
+    </div>
+
+    <!-- Chỉ hiện StateBox full ở lần tải đầu tiên -->
+    <AppStateBox
+      v-if="loading && !hasLoaded"
+      type="loading"
+      title="Đang tải danh sách camera..."
+      message="Vui lòng chờ trong giây lát."
+    />
+
+    <AppStateBox
+      v-else-if="error"
+      type="error"
+      title="Lỗi khi tải danh sách camera"
+      :message="error"
+      action-text="Thử lại"
+      @action="fetchDevices"
+    />
+
+    <a-spin v-else :spinning="loading">
+      <div class="device-content">
+        <DeviceSummary :devices="devices" />
+
+        <AppStateBox
+          v-if="devices.length === 0"
+          type="empty"
+          title="Chưa có camera nào"
+          message="Hiện tại chưa có camera nào được thêm vào hệ thống."
+          action-text="Tải lại"
+          :action-disabled="loading"
+          @action="fetchDevices"
+        />
+
+        <template v-else>
+          <DeviceFilter
+            v-model:keyword="keyword"
+            v-model:status="selectedStatus"
+            :total-count="devices.length"
+            :filtered-count="filteredDevices.length"
+            @reset="resetFilters"
+          />
+
+          <AppStateBox
+            v-if="filteredDevices.length === 0"
+            type="empty"
+            title="Không tìm thấy camera"
+            message="Không có camera nào phù hợp với bộ lọc hiện tại."
+            action-text="Xóa bộ lọc"
+            @action="resetFilters"
+          />
+          <DeviceTable v-else :devices="filteredDevices" />
+        </template>
+      </div>
+    </a-spin>
+  </section>
+</template>
+
+<style scoped>
+.device-page,
+.device-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+</style>
+
+===== modules\permission\components\PermissionFormModal.vue =====
+<script setup>
+import { ref, reactive, computed, watch, nextTick } from "vue";
+
+const PERMISSION_CODE_PATTERN = /^[a-z0-9:_-]+$/;
+
+const props = defineProps({
+  open: {
+    type: Boolean,
+    default: false,
+  },
+  permission: {
+    type: Object,
+    default: null,
+  },
+  submitting: {
+    type: Boolean,
+    default: false,
+  },
+  submitError: {
+    type: String,
+    default: "",
+  },
+});
+
+const emit = defineEmits(["close", "submit"]);
+
+const formRef = ref(null);
+const formState = reactive({
+  code: "",
+  name: "",
+  description: "",
+});
+
+const isEditMode = computed(() => Boolean(props.permission));
+
+const rules = {
+  code: [
+    {
+      required: true,
+      validator: (_, value) => {
+        const normalized = (value || "").trim().toLowerCase();
+        if (!normalized) {
+          return Promise.reject("Vui lòng nhập mã quyền.");
+        }
+        if (normalized.length < 2 || normalized.length > 80) {
+          return Promise.reject("Mã quyền phải có độ dài từ 2 đến 80 ký tự.");
+        }
+        if (!PERMISSION_CODE_PATTERN.test(normalized)) {
+          return Promise.reject(
+            "Mã quyền chỉ được chứa chữ thường, số, dấu gạch dưới (_), dấu gạch ngang (-) và dấu hai chấm (:).",
+          );
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+  name: [
+    {
+      required: true,
+      validator: (_, value) => {
+        const trimmed = (value || "").trim();
+        if (!trimmed) {
+          return Promise.reject("Vui lòng nhập tên quyền.");
+        }
+        if (trimmed.length < 2 || trimmed.length > 100) {
+          return Promise.reject("Tên quyền phải có độ dài từ 2 đến 100 ký tự.");
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+  description: [
+    {
+      validator: (_, value) => {
+        if ((value || "").trim().length > 255) {
+          return Promise.reject("Mô tả quyền không được vượt quá 255 ký tự.");
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+};
+
+watch(
+  () => [props.open, props.permission],
+  async ([isOpen, currentPermission]) => {
+    if (!isOpen) return;
+
+    if (currentPermission) {
+      formState.code = currentPermission.code || "";
+      formState.name = currentPermission.name || "";
+      formState.description = currentPermission.description || "";
+    } else {
+      formState.code = "";
+      formState.name = "";
+      formState.description = "";
+    }
+
+    await nextTick();
+    formRef.value?.clearValidate();
+  },
+  { immediate: true },
+);
+
+function handleClose() {
+  if (props.submitting) return;
+  emit("close");
+}
+
+async function handleSubmit() {
+  try {
+    await formRef.value.validate();
+  } catch {
+    return;
+  }
+
+  emit("submit", {
+    code: formState.code.trim().toLowerCase(),
+    name: formState.name.trim(),
+    description: formState.description.trim(),
+  });
+}
+</script>
+
+<template>
+  <a-modal
+    :open="open"
+    :title="isEditMode ? 'Cập nhật quyền' : 'Thêm quyền mới'"
+    :confirm-loading="submitting"
+    :mask-closable="!submitting"
+    :closable="!submitting"
+    :cancel-button-props="{ disabled: submitting }"
+    :ok-text="isEditMode ? 'Lưu thay đổi' : 'Thêm quyền'"
+    cancel-text="Hủy"
+    @ok="handleSubmit"
+    @cancel="handleClose"
+  >
+    <a-form
+      ref="formRef"
+      :model="formState"
+      :rules="rules"
+      layout="vertical"
+      class="modal-form"
+    >
+      <a-form-item label="Mã quyền" name="code">
+        <a-input
+          v-model:value="formState.code"
+          placeholder="VD: device:read, user:create"
+          :disabled="submitting"
+          @press-enter="handleSubmit"
+        />
+      </a-form-item>
+
+      <a-form-item label="Tên quyền" name="name">
+        <a-input
+          v-model:value="formState.name"
+          placeholder="VD: Xem thiết bị, Tạo người dùng"
+          :disabled="submitting"
+          @press-enter="handleSubmit"
+        />
+      </a-form-item>
+
+      <a-form-item label="Mô tả" name="description">
+        <a-textarea
+          v-model:value="formState.description"
+          :rows="3"
+          :maxlength="255"
+          show-count
+          placeholder="Mô tả ngắn gọn về chức năng của quyền"
+          :disabled="submitting"
+        />
+      </a-form-item>
+
+      <a-alert
+        v-if="submitError"
+        type="error"
+        :message="submitError"
+        show-icon
+      />
+    </a-form>
+  </a-modal>
+</template>
+
+<style scoped>
+.modal-form {
+  margin-top: 12px;
+}
+</style>
+
+===== modules\permission\components\PermissionTable.vue =====
+<script setup>
+import { computed } from "vue";
+import { formatDateTime } from "../../../utils/date.util.js";
+
+const props = defineProps({
+  permissions: {
+    type: Array,
+    default: () => [],
+  },
+  deletingId: {
+    type: String,
+    default: "",
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["edit", "delete"]);
+
+const columns = computed(() => {
+  const baseColumns = [
+    { title: "STT", key: "index", width: 65 },
+    { title: "Mã quyền", dataIndex: "code", key: "code", width: 180 },
+    { title: "Tên quyền", dataIndex: "name", key: "name", width: 200 },
+    { title: "Mô tả", dataIndex: "description", key: "description" },
+    { title: "Ngày tạo", dataIndex: "createdAt", key: "createdAt", width: 180 },
+  ];
+
+  if (props.canUpdate || props.canDelete) {
+    baseColumns.push({
+      title: "Thao tác",
+      key: "actions",
+      align: "center",
+      width: 150,
+    });
+  }
+
+  return baseColumns;
+});
+</script>
+
+<template>
+  <a-card :body-style="{ padding: 0 }" class="table-card">
+    <a-table
+      :columns="columns"
+      :data-source="permissions"
+      :loading="loading"
+      row-key="id"
+      :pagination="false"
+      :scroll="{ x: 'max-content' }"
+    >
+      <template #bodyCell="{ column, record, index }">
+        <template v-if="column.key === 'index'">
+          {{ index + 1 }}
+        </template>
+
+        <template v-else-if="column.key === 'code'">
+          <a-typography-text code strong>{{ record.code }}</a-typography-text>
+        </template>
+
+        <template v-else-if="column.key === 'name'">
+          <strong>{{ record.name }}</strong>
+        </template>
+
+        <template v-else-if="column.key === 'description'">
+          <span class="description-cell">{{ record.description || "--" }}</span>
+        </template>
+
+        <template v-else-if="column.key === 'createdAt'">
+          {{ formatDateTime(record.createdAt) }}
+        </template>
+
+        <template v-else-if="column.key === 'actions'">
+          <a-space>
+            <a-button
+              v-if="canUpdate"
+              size="small"
+              @click="emit('edit', record)"
+            >
+              Sửa
+            </a-button>
+
+            <a-button
+              v-if="canDelete"
+              size="small"
+              danger
+              :loading="deletingId === record.id"
+              @click="emit('delete', record)"
+            >
+              Xóa
+            </a-button>
+          </a-space>
+        </template>
+      </template>
+    </a-table>
+  </a-card>
+</template>
+
+<style scoped>
+.table-card {
+  overflow: hidden;
+}
+
+.description-cell {
+  display: inline-block;
+  min-width: 180px;
+  max-width: 320px;
+  white-space: normal;
+  color: #475569;
+}
+</style>
+
+===== modules\permission\services\permission.api.js =====
+import api from "../../../services/api.js";
+
+export async function getPermissions() {
+  const response = await api.get("/permissions");
+  return response.data;
+}
+
+export async function createPermission(payload) {
+  const response = await api.post("/permissions", payload);
+  return response.data;
+}
+
+export async function updatePermission(id, payload) {
+  const response = await api.put(`/permissions/${id}`, payload);
+  return response.data;
+}
+
+export async function deletePermission(id) {
+  const response = await api.delete(`/permissions/${id}`);
+  return response.data;
+}
+
+===== modules\permission\views\PermissionListView.vue =====
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { App as AntdApp } from "ant-design-vue";
+import { ReloadOutlined, PlusOutlined } from "@ant-design/icons-vue";
+
+import {
+  getPermissions,
+  createPermission,
+  updatePermission,
+  deletePermission,
+} from "../services/permission.api.js";
+import { errorMessage } from "../../../services/api.js";
+import { useAuth } from "../../auth/composables/useAuth.js";
+import { PERMISSIONS } from "../../../constants/rbac.constants.js";
+
+import AppStateBox from "../../../components/common/AppStateBox.vue";
+import PermissionTable from "../components/PermissionTable.vue";
+import PermissionFormModal from "../components/PermissionFormModal.vue";
+
+const { hasPermission } = useAuth();
+
+const canCreate = computed(() => hasPermission(PERMISSIONS.PERMISSION_CREATE));
+const canUpdate = computed(() => hasPermission(PERMISSIONS.PERMISSION_UPDATE));
+const canDelete = computed(() => hasPermission(PERMISSIONS.PERMISSION_DELETE));
+
+const { message, modal } = AntdApp.useApp();
+
+const permissions = ref([]);
+const loading = ref(true);
+const hasLoaded = ref(false);
+const error = ref("");
+
+const isModalOpen = ref(false);
+const editingPermission = ref(null);
+const submitting = ref(false);
+const submitError = ref("");
+const deletingId = ref("");
+
+async function fetchPermissions() {
+  loading.value = true;
+  error.value = "";
+
+  try {
+    const result = await getPermissions();
+    permissions.value = result.data || [];
+    hasLoaded.value = true;
+  } catch (err) {
+    error.value = errorMessage(err);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function openCreateModal() {
+  editingPermission.value = null;
+  submitError.value = "";
+  isModalOpen.value = true;
+}
+
+function openEditModal(targetPermission) {
+  editingPermission.value = targetPermission;
+  submitError.value = "";
+  isModalOpen.value = true;
+}
+
+function closeModal() {
+  isModalOpen.value = false;
+  editingPermission.value = null;
+  submitError.value = "";
+}
+
+async function handleSubmitPermission(payload) {
+  submitting.value = true;
+  submitError.value = "";
+  const isEdit = Boolean(editingPermission.value);
+
+  try {
+    if (isEdit) {
+      await updatePermission(editingPermission.value.id, payload);
+    } else {
+      await createPermission(payload);
+    }
+
+    closeModal();
+    message.success(
+      isEdit ? "Cập nhật quyền thành công" : "Thêm quyền thành công",
+    );
+    await fetchPermissions();
+  } catch (err) {
+    submitError.value = errorMessage(err);
+  } finally {
+    submitting.value = false;
+  }
+}
+
+function handleDeletePermission(targetPermission) {
+  modal.confirm({
+    title: "Xác nhận xóa quyền",
+    content: `Bạn có chắc chắn muốn xóa quyền "${targetPermission.name}" không?`,
+    okText: "Xóa",
+    okType: "danger",
+    cancelText: "Hủy",
+    async onOk() {
+      deletingId.value = targetPermission.id;
+      try {
+        await deletePermission(targetPermission.id);
+        message.success("Xóa quyền thành công");
+        await fetchPermissions();
+      } catch (err) {
+        message.error(errorMessage(err));
+      } finally {
+        deletingId.value = "";
+      }
+    },
+  });
+}
+
+onMounted(() => {
+  fetchPermissions();
+});
+</script>
+
+<template>
+  <section class="permission-page">
+    <div class="page-header">
+      <h1>Quản lý quyền</h1>
+
+      <a-space wrap>
+        <a-button :loading="loading" @click="fetchPermissions">
+          <template #icon><ReloadOutlined /></template>
+          Làm mới
+        </a-button>
+
+        <a-button v-if="canCreate" type="primary" @click="openCreateModal">
+          <template #icon><PlusOutlined /></template>
+          Thêm quyền
+        </a-button>
+      </a-space>
+    </div>
+
+    <AppStateBox
+      v-if="loading && !hasLoaded"
+      type="loading"
+      title="Đang tải danh sách quyền..."
+      message="Vui lòng chờ trong giây lát."
+    />
+
+    <AppStateBox
+      v-else-if="error"
+      type="error"
+      title="Lỗi tải dữ liệu"
+      :message="error"
+      action-text="Thử lại"
+      @action="fetchPermissions"
+    />
+
+    <AppStateBox
+      v-else-if="permissions.length === 0"
+      type="empty"
+      title="Chưa có quyền nào"
+      :message="
+        canCreate
+          ? 'Nhấn nút \'Thêm quyền\' để tạo quyền mới.'
+          : 'Không có quyền nào để hiển thị.'
+      "
+      :action-text="canCreate ? 'Thêm quyền' : ''"
+      @action="openCreateModal"
+    />
+
+    <PermissionTable
+      v-else
+      :permissions="permissions"
+      :deleting-id="deletingId"
+      :loading="loading"
+      :can-update="canUpdate"
+      :can-delete="canDelete"
+      @edit="openEditModal"
+      @delete="handleDeletePermission"
+    />
+
+    <PermissionFormModal
+      :open="isModalOpen"
+      :permission="editingPermission"
+      :submitting="submitting"
+      :submit-error="submitError"
+      @close="closeModal"
+      @submit="handleSubmitPermission"
+    />
+  </section>
+</template>
+
+<style scoped>
+.permission-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+</style>
+
+===== modules\role\components\RoleFormModal.vue =====
+<script setup>
+import { ref, reactive, computed, watch, nextTick } from "vue";
+
+const ROLE_CODE_PATTERN = /^[a-z0-9_-]+$/;
+
+const props = defineProps({
+  open: {
+    type: Boolean,
+    default: false,
+  },
+  role: {
+    type: Object,
+    default: null,
+  },
+  permissions: {
+    type: Array,
+    default: () => [],
+  },
+  loadingPermissions: {
+    type: Boolean,
+    default: false,
+  },
+  submitting: {
+    type: Boolean,
+    default: false,
+  },
+  submitError: {
+    type: String,
+    default: "",
+  },
+});
+
+const emit = defineEmits(["close", "submit"]);
+
+const formRef = ref(null);
+const formState = reactive({
+  code: "",
+  name: "",
+  description: "",
+  permissionIds: [],
+});
+
+const isEditMode = computed(() => Boolean(props.role));
+
+const permissionOptions = computed(() =>
+  props.permissions.map((perm) => ({
+    value: perm.id,
+    label: `${perm.name} - ${perm.code}`,
+  })),
+);
+
+const rules = {
+  code: [
+    {
+      required: true,
+      validator: (_, value) => {
+        const normalized = (value || "").trim().toLowerCase();
+        if (!normalized) {
+          return Promise.reject("Vui lòng nhập mã vai trò.");
+        }
+        if (normalized.length < 2 || normalized.length > 50) {
+          return Promise.reject("Mã vai trò phải có độ dài từ 2 đến 50 ký tự.");
+        }
+        if (!ROLE_CODE_PATTERN.test(normalized)) {
+          return Promise.reject(
+            "Mã vai trò chỉ được chứa chữ thường, số, dấu gạch ngang và dấu gạch dưới.",
+          );
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+  name: [
+    {
+      required: true,
+      validator: (_, value) => {
+        const trimmed = (value || "").trim();
+        if (!trimmed) {
+          return Promise.reject("Vui lòng nhập tên vai trò.");
+        }
+        if (trimmed.length < 2 || trimmed.length > 100) {
+          return Promise.reject(
+            "Tên vai trò phải có độ dài từ 2 đến 100 ký tự.",
+          );
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+  description: [
+    {
+      validator: (_, value) => {
+        if ((value || "").trim().length > 255) {
+          return Promise.reject("Mô tả vai trò không được vượt quá 255 ký tự.");
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+};
+
+function filterOption(input, option) {
+  return (option?.label || "").toLowerCase().includes(input.toLowerCase());
+}
+
+function selectAllPermissions() {
+  formState.permissionIds = props.permissions.map((perm) => perm.id);
+}
+
+function clearPermissions() {
+  formState.permissionIds = [];
+}
+
+watch(
+  () => [props.open, props.role],
+  async ([isOpen, currentRole]) => {
+    if (!isOpen) return;
+
+    if (currentRole) {
+      formState.code = currentRole.code || "";
+      formState.name = currentRole.name || "";
+      formState.description = currentRole.description || "";
+      formState.permissionIds = Array.isArray(currentRole.permissionIds)
+        ? [...currentRole.permissionIds]
+        : [];
+    } else {
+      formState.code = "";
+      formState.name = "";
+      formState.description = "";
+      formState.permissionIds = [];
+    }
+
+    await nextTick();
+    formRef.value?.clearValidate();
+  },
+  { immediate: true },
+);
+
+function handleClose() {
+  if (props.submitting) return;
+  emit("close");
+}
+
+async function handleSubmit() {
+  try {
+    await formRef.value.validate();
+  } catch {
+    return;
+  }
+
+  emit("submit", {
+    code: formState.code.trim().toLowerCase(),
+    name: formState.name.trim(),
+    description: formState.description.trim(),
+    permissionIds: [...formState.permissionIds],
+  });
+}
+</script>
+
+<template>
+  <a-modal
+    :open="open"
+    :title="isEditMode ? 'Cập nhật vai trò' : 'Thêm vai trò'"
+    :confirm-loading="submitting"
+    :mask-closable="!submitting"
+    :closable="!submitting"
+    :cancel-button-props="{ disabled: submitting }"
+    :ok-text="isEditMode ? 'Lưu thay đổi' : 'Thêm vai trò'"
+    cancel-text="Hủy"
+    @ok="handleSubmit"
+    @cancel="handleClose"
+  >
+    <a-form
+      ref="formRef"
+      :model="formState"
+      :rules="rules"
+      layout="vertical"
+      class="modal-form"
+    >
+      <a-form-item label="Mã vai trò" name="code">
+        <a-input
+          v-model:value="formState.code"
+          placeholder="VD: operator, viewer"
+          :disabled="submitting"
+          @press-enter="handleSubmit"
+        />
+      </a-form-item>
+
+      <a-form-item label="Tên vai trò" name="name">
+        <a-input
+          v-model:value="formState.name"
+          placeholder="VD: Người vận hành"
+          :disabled="submitting"
+          @press-enter="handleSubmit"
+        />
+      </a-form-item>
+
+      <a-form-item name="permissionIds">
+        <template #label>
+          <div class="field-label-row">
+            <span>Quyền hạn ({{ formState.permissionIds.length }})</span>
+            <a-space :size="4">
+              <a-button
+                type="link"
+                size="small"
+                :disabled="
+                  submitting ||
+                  loadingPermissions ||
+                  !permissionOptions.length === 0
+                "
+                @click="selectAllPermissions"
+              >
+                Chọn tất cả
+              </a-button>
+              <a-button
+                type="link"
+                size="small"
+                :disabled="submitting || formState.permissionIds.length === 0"
+                @click="clearPermissions"
+              >
+                Bỏ chọn
+              </a-button>
+            </a-space>
+          </div>
+        </template>
+
+        <a-select
+          v-model:value="formState.permissionIds"
+          mode="multiple"
+          allow-clear
+          show-search
+          max-tag-count="responsive"
+          :loading="loadingPermissions"
+          :disabled="submitting"
+          :options="permissionOptions"
+          :filter-option="filterOption"
+          placeholder="Chọn quyền hạn cho vai trò"
+        />
+      </a-form-item>
+
+      <a-form-item label="Mô tả" name="description">
+        <a-textarea
+          v-model:value="formState.description"
+          :rows="3"
+          :maxlength="255"
+          show-count
+          placeholder="Mô tả ngắn gọn về vai trò"
+          :disabled="submitting"
+        />
+      </a-form-item>
+
+      <a-alert
+        v-if="submitError"
+        type="error"
+        :message="submitError"
+        show-icon
+      />
+    </a-form>
+  </a-modal>
+</template>
+
+<style scoped>
+.modal-form {
+  margin-top: 12px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+:deep(.ant-form-item-label > label) {
+  width: 100%;
+}
+</style>
+
+===== modules\role\components\RoleTable.vue =====
+<script setup>
+import { computed } from "vue";
+import { formatDateTime } from "../../../utils/date.util.js";
+
+const props = defineProps({
+  roles: {
+    type: Array,
+    default: () => [],
+  },
+  deletingId: {
+    type: String,
+    default: "",
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+  canUpdate: {
+    type: Boolean,
+    default: false,
+  },
+  canDelete: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["edit", "delete"]);
+
+const MAX_VISIBLE_PERMISSIONS = 3;
+
+const columns = computed(() => {
+  const baseColumns = [
+    { title: "STT", key: "index", width: 65 },
+    { title: "Mã vai trò", dataIndex: "code", key: "code", width: 160 },
+    { title: "Tên vai trò", dataIndex: "name", key: "name", width: 200 },
+    {
+      title: "Quyền hạn",
+      dataIndex: "permissions",
+      key: "permissions",
+      width: 280,
+    },
+    { title: "Mô tả", dataIndex: "description", key: "description" },
+    { title: "Ngày tạo", dataIndex: "createdAt", key: "createdAt", width: 180 },
+  ];
+
+  if (props.canUpdate || props.canDelete) {
+    baseColumns.push({
+      title: "Thao tác",
+      key: "actions",
+      align: "center",
+      width: 150,
+    });
+  }
+
+  return baseColumns;
+});
+</script>
+
+<template>
+  <a-card :body-style="{ padding: 0 }" class="table-card">
+    <a-table
+      :columns="columns"
+      :data-source="roles"
+      :loading="loading"
+      row-key="id"
+      :pagination="false"
+      :scroll="{ x: 'max-content' }"
+    >
+      <template #bodyCell="{ column, record, index }">
+        <template v-if="column.key === 'index'">
+          {{ index + 1 }}
+        </template>
+
+        <template v-else-if="column.key === 'code'">
+          <a-typography-text code strong>{{ record.code }}</a-typography-text>
+        </template>
+
+        <template v-else-if="column.key === 'name'">
+          <strong>{{ record.name }}</strong>
+        </template>
+
+        <template v-else-if="column.key === 'permissions'">
+          <div v-if="record.permissions?.length" class="tag-list">
+            <a-tag
+              v-for="perm in record.permissions.slice(
+                0,
+                MAX_VISIBLE_PERMISSIONS,
+              )"
+              :key="perm.id"
+              color="blue"
+            >
+              {{ perm.name }}
+            </a-tag>
+            <a-popover
+              v-if="record.permissions.length > MAX_VISIBLE_PERMISSIONS"
+              :title="`Danh sách quyền (${record.permissions.length})`"
+              trigger="hover"
+            >
+              <template #content>
+                <div class="popover-tags">
+                  <a-tag
+                    v-for="perm in record.permissions"
+                    :key="perm.id"
+                    color="blue"
+                  >
+                    {{ perm.name }}
+                  </a-tag>
+                </div>
+              </template>
+
+              <a-tag class="more-tag">
+                +{{ record.permissions.length - MAX_VISIBLE_PERMISSIONS }}
+              </a-tag>
+            </a-popover>
+          </div>
+          <span v-else class="empty-text">--</span>
+        </template>
+        <template v-else-if="column.key === 'description'">
+          <span class="description-cell">{{ record.description || "--" }}</span>
+        </template>
+
+        <template v-else-if="column.key === 'createdAt'">
+          {{ formatDateTime(record.createdAt) }}
+        </template>
+
+        <template v-else-if="column.key === 'actions'">
+          <a-space>
+            <a-button
+              v-if="canUpdate"
+              size="small"
+              @click="emit('edit', record)"
+            >
+              Sửa
+            </a-button>
+
+            <a-button
+              v-if="canDelete"
+              size="small"
+              danger
+              :loading="deletingId === record.id"
+              @click="emit('delete', record)"
+            >
+              Xóa
+            </a-button>
+          </a-space>
+        </template>
+      </template>
+    </a-table>
+  </a-card>
+</template>
+
+<style scoped>
+.table-card {
+  overflow: hidden;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.tag-list :deep(.ant-tag),
+.popover-tags :deep(.ant-tag) {
+  margin-inline-end: 0;
+}
+
+.popover-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 340px;
+}
+
+.more-tag {
+  cursor: pointer;
+}
+
+.empty-text {
+  color: #94a3b8;
+}
+
+.description-cell {
+  display: inline-block;
+  min-width: 160px;
+  max-width: 280px;
+  white-space: normal;
+  color: #475569;
+}
+</style>
+
+===== modules\role\services\role.api.js =====
+import api from "../../../services/api.js";
+
+export async function getRoles() {
+  const response = await api.get("/roles");
+  return response.data;
+}
+
+export async function createRole(payload) {
+  const response = await api.post("/roles", payload);
+  return response.data;
+}
+
+export async function updateRole(id, payload) {
+  const response = await api.put(`/roles/${id}`, payload);
+  return response.data;
+}
+
+export async function deleteRole(id) {
+  const response = await api.delete(`/roles/${id}`);
+  return response.data;
+}
+
+===== modules\role\views\RoleListView.vue =====
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { App as AntdApp } from "ant-design-vue";
+import { ReloadOutlined, PlusOutlined } from "@ant-design/icons-vue";
+
+import {
+  getRoles,
+  createRole,
+  updateRole,
+  deleteRole,
+} from "../services/role.api.js";
+import { getPermissions } from "../../permission/services/permission.api.js";
+import { errorMessage } from "../../../services/api.js";
+
+import AppStateBox from "../../../components/common/AppStateBox.vue";
+import RoleTable from "../components/RoleTable.vue";
+import RoleFormModal from "../components/RoleFormModal.vue";
+
+import { useAuth } from "../../auth/composables/useAuth.js";
+import { PERMISSIONS } from "../../../constants/rbac.constants.js";
+
+const { hasPermission, refreshUser } = useAuth();
+
+const canCreate = computed(() => hasPermission(PERMISSIONS.ROLE_CREATE));
+const canUpdate = computed(() => hasPermission(PERMISSIONS.ROLE_UPDATE));
+const canDelete = computed(() => hasPermission(PERMISSIONS.ROLE_DELETE));
+
+const { message, modal } = AntdApp.useApp();
+
+const roles = ref([]);
+const permissions = ref([]);
+const loading = ref(true);
+const loadingPermissions = ref(false);
+const hasLoaded = ref(false);
+const error = ref("");
+
+const isModalOpen = ref(false);
+const editingRole = ref(null);
+const submitting = ref(false);
+const submitError = ref("");
+const deletingId = ref("");
+
+async function fetchRoles() {
+  loading.value = true;
+  error.value = "";
+
+  try {
+    const result = await getRoles();
+    roles.value = result.data || [];
+    hasLoaded.value = true;
+  } catch (err) {
+    error.value = errorMessage(err);
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function fetchPermissionOptions() {
+  if (!hasPermission(PERMISSIONS.PERMISSION_READ)) return;
+
+  loadingPermissions.value = true;
+  try {
+    const result = await getPermissions();
+    permissions.value = result.data || [];
+  } catch (err) {
+    message.error(errorMessage(err));
+  } finally {
+    loadingPermissions.value = false;
+  }
+}
+
+function openCreateModal() {
+  editingRole.value = null;
+  submitError.value = "";
+  isModalOpen.value = true;
+  fetchPermissionOptions();
+}
+
+function openEditModal(targetRole) {
+  editingRole.value = targetRole;
+  submitError.value = "";
+  isModalOpen.value = true;
+  fetchPermissionOptions();
+}
+
+function closeModal() {
+  isModalOpen.value = false;
+  editingRole.value = null;
+  submitError.value = "";
+}
+
+async function handleSubmitRole(payload) {
+  submitting.value = true;
+  submitError.value = "";
+  const isEdit = Boolean(editingRole.value);
+
+  try {
+    if (isEdit) {
+      await updateRole(editingRole.value.id, payload);
+    } else {
+      await createRole(payload);
+    }
+
+    closeModal();
+    message.success(
+      isEdit ? "Cập nhật vai trò thành công" : "Thêm vai trò thành công",
+    );
+
+    if (isEdit) {
+      await refreshUser(); // Refresh user sau khi cập nhật vai trò để cập nhật quyền của người dùng hiện tại
+    }
+    if (hasPermission(PERMISSIONS.PERMISSION_READ)) {
+      await fetchRoles(); // Refresh danh sách vai trò sau khi thêm hoặc cập nhật vai trò
+    }
+  } catch (err) {
+    submitError.value = errorMessage(err);
+  } finally {
+    submitting.value = false;
+  }
+}
+
+function handleDeleteRole(targetRole) {
+  modal.confirm({
+    title: "Xác nhận xóa vai trò",
+    content: `Bạn có chắc chắn muốn xóa vai trò "${targetRole.name}" không?`,
+    okText: "Xóa",
+    okType: "danger",
+    cancelText: "Hủy",
+    async onOk() {
+      deletingId.value = targetRole.id;
+      try {
+        await deleteRole(targetRole.id);
+        message.success("Xóa vai trò thành công");
+        await fetchRoles();
+      } catch (err) {
+        message.error(errorMessage(err));
+      } finally {
+        deletingId.value = "";
+      }
+    },
+  });
+}
+
+onMounted(() => {
+  fetchRoles();
+});
+</script>
+
+<template>
+  <section class="role-page">
+    <div class="page-header">
+      <h1>Quản lý vai trò</h1>
+
+      <a-space wrap>
+        <a-button :loading="loading" @click="fetchRoles">
+          <template #icon><ReloadOutlined /></template>
+          Làm mới
+        </a-button>
+
+        <a-button v-if="canCreate" type="primary" @click="openCreateModal">
+          <template #icon><PlusOutlined /></template>
+          Thêm vai trò
+        </a-button>
+      </a-space>
+    </div>
+
+    <AppStateBox
+      v-if="loading && !hasLoaded"
+      type="loading"
+      title="Đang tải danh sách vai trò..."
+      message="Vui lòng chờ trong giây lát."
+    />
+
+    <AppStateBox
+      v-else-if="error"
+      type="error"
+      title="Không thể tải danh sách vai trò"
+      :message="error"
+      action-text="Thử lại"
+      @action="fetchRoles"
+    />
+
+    <AppStateBox
+      v-else-if="roles.length === 0"
+      type="empty"
+      title="Chưa có vai trò nào"
+      :message="
+        canCreate
+          ? `Nhấn nút 'Thêm vai trò' để tạo vai trò mới.`
+          : `Không có vai trò nào để hiển thị.`
+      "
+      :action-text="canCreate ? 'Thêm vai trò' : ''"
+      @action="openCreateModal"
+    />
+
+    <RoleTable
+      v-else
+      :roles="roles"
+      :deleting-id="deletingId"
+      :loading="loading"
+      :can-update="canUpdate"
+      :can-delete="canDelete"
+      @edit="openEditModal"
+      @delete="handleDeleteRole"
+    />
+
+    <RoleFormModal
+      :open="isModalOpen"
+      :role="editingRole"
+      :permissions="permissions"
+      :loading-permissions="loadingPermissions"
+      :submitting="submitting"
+      :submit-error="submitError"
+      @close="closeModal"
+      @submit="handleSubmitRole"
+    />
+  </section>
+</template>
+
+<style scoped>
+.role-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+</style>
+
+===== modules\user\components\UserFormModal.vue =====
+<script setup>
+import { ref, reactive, computed, watch, nextTick } from "vue";
+
+const USERNAME_PATTERN = /^[a-z0-9._-]+$/;
+
+const props = defineProps({
+  open: {
+    type: Boolean,
+    default: false,
+  },
+  user: {
+    type: Object,
+    default: null,
+  },
+  roles: {
+    type: Array,
+    default: () => [],
+  },
+  devices: {
+    type: Array,
+    default: () => [],
+  },
+  loadingOptions: {
+    type: Boolean,
+    default: false,
+  },
+  isSelf: {
+    type: Boolean,
+    default: false,
+  },
+  submitting: {
+    type: Boolean,
+    default: false,
+  },
+  submitError: {
+    type: String,
+    default: "",
+  },
+});
+
+const emit = defineEmits(["close", "submit"]);
+
+const formRef = ref(null);
+const formState = reactive({
+  username: "",
+  fullName: "",
+  password: "",
+  roleIds: [],
+  deviceIds: [],
+  isActive: true,
+});
+
+const isEditMode = computed(() => Boolean(props.user));
+
+const roleOptions = computed(() =>
+  props.roles.map((role) => ({
+    value: role.id,
+    label: `${role.name} - ${role.code}`,
+  })),
+);
+
+const deviceOptions = computed(() =>
+  props.devices.map((device) => ({
+    value: device._id || device.id,
+    label:
+      device.name && device.name !== device.cameraCode
+        ? `${device.cameraCode} - ${device.name}`
+        : device.cameraCode,
+  })),
+);
+
+const hasAdminRoleSelected = computed(() =>
+  props.roles.some(
+    (role) => role.code === "admin" && formState.roleIds.includes(role.id),
+  ),
+);
+
+const rules = computed(() => ({
+  username: [
+    {
+      required: true,
+      validator: (_, value) => {
+        const normalized = (value || "").trim().toLowerCase();
+        if (!normalized) {
+          return Promise.reject("Vui lòng nhập tên đăng nhập.");
+        }
+        if (normalized.length < 3 || normalized.length > 50) {
+          return Promise.reject(
+            "Tên đăng nhập phải có độ dài từ 3 đến 50 ký tự.",
+          );
+        }
+        if (!USERNAME_PATTERN.test(normalized)) {
+          return Promise.reject(
+            "Tên đăng nhập chỉ được chứa chữ thường, số, dấu chấm, dấu gạch dưới và dấu gạch ngang.",
+          );
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+  fullName: [
+    {
+      validator: (_, value) => {
+        if ((value || "").trim().length > 100) {
+          return Promise.reject("Họ và tên không được vượt quá 100 ký tự.");
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+  password: [
+    {
+      required: !isEditMode.value,
+      validator: (_, value) => {
+        const pwd = value || "";
+        if (!isEditMode.value && !pwd) {
+          return Promise.reject("Vui lòng nhập mật khẩu.");
+        }
+        if (pwd && (pwd.length < 6 || pwd.length > 128)) {
+          return Promise.reject("Mật khẩu phải có độ dài từ 6 đến 128 ký tự.");
+        }
+        return Promise.resolve();
+      },
+      trigger: "blur",
+    },
+  ],
+}));
+
+function filterOptions(input, option) {
+  return (option?.label || "").toLowerCase().includes(input.toLowerCase());
+}
+
+function selectAllDevices() {
+  formState.deviceIds = props.devices.map((device) => device._id || device.id);
+}
+
+function clearDevices() {
+  formState.deviceIds = [];
+}
+
+watch(
+  () => [props.open, props.user],
+  async ([isOpen, currentUser]) => {
+    if (!isOpen) return;
+
+    if (currentUser) {
+      formState.username = currentUser.username || "";
+      formState.fullName = currentUser.fullName || "";
+      formState.password = "";
+      formState.roleIds = Array.isArray(currentUser.roleIds)
+        ? [...currentUser.roleIds]
+        : [];
+      formState.deviceIds = Array.isArray(currentUser.deviceIds)
+        ? [...currentUser.deviceIds]
+        : [];
+      formState.isActive = Boolean(currentUser.isActive);
+    } else {
+      formState.username = "";
+      formState.fullName = "";
+      formState.password = "";
+      formState.roleIds = [];
+      formState.deviceIds = [];
+      formState.isActive = true;
+    }
+
+    await nextTick();
+    formRef.value?.clearValidate();
+  },
+  { immediate: true },
+);
+
+function handleClose() {
+  if (props.submitting) return;
+  emit("close");
+}
+
+async function handleSubmit() {
+  try {
+    await formRef.value.validate();
+  } catch {
+    return;
+  }
+
+  const payload = {
+    username: formState.username.trim().toLowerCase(),
+    fullName: formState.fullName.trim(),
+    isActive: formState.isActive,
+    roleIds: [...formState.roleIds],
+    deviceIds: [...formState.deviceIds],
+  };
+
+  if (formState.password) {
+    payload.password = formState.password;
+  }
+
+  emit("submit", payload);
+}
+</script>
+
+<template>
+  <a-modal
+    :open="open"
+    :title="isEditMode ? 'Cập nhật người dùng' : 'Thêm người dùng'"
+    :confirm-loading="submitting"
+    :mask-closable="!submitting"
+    :closable="!submitting"
+    :cancel-button-props="{ disabled: submitting }"
+    :ok-text="isEditMode ? 'Lưu thay đổi' : 'Thêm người dùng'"
+    cancel-text="Hủy"
+    @ok="handleSubmit"
+    @cancel="handleClose"
+  >
+    <a-form
+      ref="formRef"
+      :model="formState"
+      :rules="rules"
+      layout="vertical"
+      class="modal-form"
+    >
+      <a-form-item label="Tên đăng nhập" name="username">
+        <a-input
+          v-model:value="formState.username"
+          placeholder="Nhập tên đăng nhập"
+          :disabled="submitting"
+          @press-enter="handleSubmit"
+        />
+      </a-form-item>
+
+      <a-form-item label="Họ và tên" name="fullName">
+        <a-input
+          v-model:value="formState.fullName"
+          placeholder="Nhập họ và tên"
+          :disabled="submitting"
+          @press-enter="handleSubmit"
+        />
+      </a-form-item>
+
+      <a-form-item
+        :label="
+          isEditMode ? 'Mật khẩu mới (để trống nếu không đổi)' : 'Mật khẩu'
+        "
+        name="password"
+      >
+        <a-input-password
+          v-model:value="formState.password"
+          :placeholder="isEditMode ? 'Nhập mật khẩu mới' : 'Tối thiểu 6 ký tự'"
+          :disabled="submitting"
+          @press-enter="handleSubmit"
+        />
+      </a-form-item>
+
+      <a-form-item label="Vai trò" name="roleIds">
+        <a-select
+          v-model:value="formState.roleIds"
+          mode="multiple"
+          allow-clear
+          show-search
+          max-tag-count="responsive"
+          :loading="loadingOptions"
+          :disabled="submitting"
+          :options="roleOptions"
+          :filter-option="filterOptions"
+          placeholder="Chọn vai trò người dùng"
+        />
+      </a-form-item>
+
+      <!-- <a-form-item
+        label="Camera được giao"
+        name="deviceIds"
+        :extra="
+          hasAdminRoleSelected
+            ? 'Tài khoản có vai trò Admin sẽ có quyền truy cập tất cả camera'
+            : 'Chỉ định các camera người dùng được phép truy cập'
+        "
+      >
+        <a-select
+          v-model:value="formState.deviceIds"
+          mode="multiple"
+          allow-clear
+          show-search
+          max-tag-count="responsive"
+          :loading="loadingOptions"
+          :disabled="submitting"
+          :options="deviceOptions"
+          :filter-option="filterOptions"
+          placeholder="Chọn camera được giao cho người dùng"
+        />
+      </a-form-item> -->
+
+      <a-form-item
+        name="deviceIds"
+        :extra="
+          hasAdminRoleSelected
+            ? 'Tài khoản có vai trò Admin sẽ có quyền truy cập tất cả camera'
+            : 'Chỉ định các camera người dùng được phép truy cập'
+        "
+      >
+        <template #label>
+          <div class="field-label-row">
+            <span>Camera được giao ({{ formState.deviceIds.length }})</span>
+            <a-space :size="4">
+              <a-button
+                type="link"
+                size="small"
+                :disabled="
+                  submitting ||
+                  loadingOptions ||
+                  !deviceOptions.length === 0 ||
+                  hasAdminRoleSelected
+                "
+                @click="selectAllDevices"
+              >
+                Chọn tất cả
+              </a-button>
+              <a-button
+                type="link"
+                size="small"
+                :disabled="submitting || formState.deviceIds.length === 0"
+                @click="clearDevices"
+              >
+                Bỏ chọn
+              </a-button>
+            </a-space>
+          </div>
+        </template>
+
+        <a-select
+          v-model:value="formState.deviceIds"
+          mode="multiple"
+          allow-clear
+          show-search
+          max-tag-count="responsive"
+          :loading="loadingOptions"
+          :disabled="submitting || hasAdminRoleSelected"
+          :options="deviceOptions"
+          :filter-option="filterOptions"
+          placeholder="Chọn camera được giao cho người dùng"
+        />
+      </a-form-item>
+
+      <a-form-item
+        style="margin-bottom: 12px"
+        :extra="isSelf ? 'Không thể tự khóa tài khoản đang đăng nhập' : ''"
+      >
+        <a-space>
+          <a-switch
+            v-model:checked="formState.isActive"
+            :disabled="submitting || isSelf"
+          />
+          <span>Tài khoản đang hoạt động</span>
+        </a-space>
+      </a-form-item>
+
+      <a-alert
+        v-if="submitError"
+        type="error"
+        :message="submitError"
+        show-icon
+      />
+    </a-form>
+  </a-modal>
+</template>
+
+<style scoped>
+.modal-form {
+  margin-top: 12px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+:deep(.ant-form-item-label > label) {
+  width: 100%;
+}
+</style>
+
+===== modules\user\components\UserTable.vue =====
+<script setup>
+import { formatDateTime } from "../../../utils/date.util.js";
+import { computed } from "vue";
+
+const props = defineProps({
+  users: {
+    type: Array,
+    default: () => [],
+  },
+  currentUserId: {
+    type: String,
+    default: "",
+  },
+  deletingId: {
+    type: String,
+    default: "",
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+  canUpdate: {
+    type: Boolean,
+    default: false,
+  },
+  canDelete: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["edit", "delete"]);
+
+const MAX_VISIBLE_DEVICES = 2;
+
+const columns = computed(() => {
+  const baseColumns = [
+    { title: "STT", key: "index", width: 65 },
+    { title: "Tên đăng nhập", dataIndex: "username", key: "username" },
+    { title: "Họ tên", dataIndex: "fullName", key: "fullName" },
+    { title: "Vai trò", dataIndex: "roles", key: "roles", width: 180 },
+    {
+      title: "Camera được giao",
+      dataIndex: "devices",
+      key: "devices",
+      width: 220,
+    },
+    { title: "Trạng thái", dataIndex: "isActive", key: "isActive", width: 130 },
+    { title: "Ngày tạo", dataIndex: "createdAt", key: "createdAt", width: 180 },
+  ];
+
+  if (props.canUpdate || props.canDelete) {
+    baseColumns.push({
+      title: "Thao tác",
+      key: "actions",
+      align: "center",
+      width: 150,
+    });
+  }
+
+  return baseColumns;
+});
+
+function isAdminUser(record) {
+  return (record.roles || []).some((role) => role.code === "admin");
+}
+</script>
+
+<template>
+  <a-card :body-style="{ padding: 0 }" class="table-card">
+    <a-table
+      :columns="columns"
+      :data-source="users"
+      :loading="loading"
+      row-key="id"
+      :pagination="false"
+      :scroll="{ x: 'max-content' }"
+    >
+      <template #bodyCell="{ column, record, index }">
+        <template v-if="column.key === 'index'">
+          {{ index + 1 }}
+        </template>
+
+        <template v-else-if="column.key === 'username'">
+          <strong>{{ record.username }}</strong>
+          <a-tag
+            v-if="record.id === currentUserId"
+            color="blue"
+            style="margin-left: 8px"
+          >
+            Bạn
+          </a-tag>
+        </template>
+
+        <template v-else-if="column.key === 'fullName'">
+          {{ record.fullName || "--" }}
+        </template>
+
+        <template v-else-if="column.key === 'roles'">
+          <div v-if="record.roles?.length" class="tag-list">
+            <a-tag
+              v-for="role in record.roles"
+              :key="role.id"
+              :color="role.code === 'admin' ? 'purple' : 'geekblue'"
+            >
+              {{ role.name || role.code }}
+            </a-tag>
+          </div>
+          <span v-else class="empty-text">--</span>
+        </template>
+
+        <template v-else-if="column.key === 'devices'">
+          <a-tag v-if="isAdminUser(record)" color="gold">Toàn bộ (Admin)</a-tag>
+
+          <div v-else-if="record.devices?.length" class="tag-list">
+            <a-tag
+              v-for="device in record.devices.slice(0, MAX_VISIBLE_DEVICES)"
+              :key="device.id"
+              color="cyan"
+            >
+              {{ device.cameraCode }}
+            </a-tag>
+            <a-popover
+              v-if="record.devices.length > MAX_VISIBLE_DEVICES"
+              :title="`Camera được giao (${record.devices.length})`"
+              trigger="hover"
+            >
+              <template #content>
+                <div class="popover-tags">
+                  <a-tag
+                    v-for="device in record.devices"
+                    :key="device.id"
+                    color="cyan"
+                  >
+                    {{ device.cameraCode }}
+                  </a-tag>
+                </div>
+              </template>
+
+              <a-tag class="more-tag">
+                +{{ record.devices.length - MAX_VISIBLE_DEVICES }}
+              </a-tag>
+            </a-popover>
+          </div>
+
+          <span v-else class="empty-text">--</span>
+        </template>
+
+        <template v-else-if="column.key === 'isActive'">
+          <a-tag :color="record.isActive ? 'success' : 'error'">
+            {{ record.isActive ? "Hoạt động" : "Đã khóa" }}
+          </a-tag>
+        </template>
+
+        <template v-else-if="column.key === 'createdAt'">
+          {{ formatDateTime(record.createdAt) }}
+        </template>
+
+        <template v-else-if="column.key === 'actions'">
+          <a-space>
+            <a-button
+              v-if="canUpdate"
+              size="small"
+              @click="emit('edit', record)"
+            >
+              Sửa
+            </a-button>
+
+            <a-tooltip
+              v-if="canDelete"
+              :title="
+                record.id === currentUserId
+                  ? 'Không thể xóa tài khoản đang đăng nhập'
+                  : ''
+              "
+            >
+              <a-button
+                size="small"
+                danger
+                :disabled="record.id === currentUserId"
+                :loading="deletingId === record.id"
+                @click="emit('delete', record)"
+              >
+                Xóa
+              </a-button>
+            </a-tooltip>
+          </a-space>
+        </template>
+      </template>
+    </a-table>
+  </a-card>
+</template>
+
+<style scoped>
+.table-card {
+  overflow: hidden;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tag-list :deep(.ant-tag),
+.popover-tags :deep(.ant-tag) {
+  margin-inline-end: 0;
+}
+
+.popover-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 320px;
+}
+
+.more-tag {
+  cursor: pointer;
+}
+
+.empty-text {
+  color: #94a3b8;
+}
+</style>
+
+===== modules\user\services\user.api.js =====
+import api from "../../../services/api.js";
+
+//1. Lay danh sach user
+export async function getUsers() {
+  const response = await api.get("/users");
+
+  return response.data;
+}
+
+// //2. Lay thong tin chi tiet user
+// export async function getUserDetail(id, config = {}) {
+//   const response = await api.get(`/users/${id}`, config);
+
+//   return response.data;
+// }
+
+//3. Tao user moi
+export async function createUser(payload) {
+  const response = await api.post("/users", payload);
+
+  return response.data;
+}
+
+//4. Cap nhat thong tin user
+export async function updateUser(id, payload) {
+  const response = await api.put(`/users/${id}`, payload);
+  return response.data;
+}
+
+//5. Xoa user
+export async function deleteUser(id) {
+  const response = await api.delete(`/users/${id}`);
+  return response.data;
+}
+
+===== modules\user\views\UserListView.vue =====
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { App as AntdApp } from "ant-design-vue";
+import { ReloadOutlined, PlusOutlined } from "@ant-design/icons-vue";
+
+import {
+  getUsers,
+  createUser,
+  updateUser,
+  deleteUser,
+} from "../services/user.api.js";
+import { getRoles } from "../../role/services/role.api.js";
+import { getDevices } from "../../device/services/device.api.js";
+import { errorMessage } from "../../../services/api.js";
+import { useAuth } from "../../auth/composables/useAuth.js";
+
+import AppStateBox from "../../../components/common/AppStateBox.vue";
+import UserTable from "../components/UserTable.vue";
+import UserFormModal from "../components/UserFormModal.vue";
+
+import { PERMISSIONS } from "../../../constants/rbac.constants.js";
+
+const { user: currentUser, hasPermission, refreshUser } = useAuth();
+
+const canCreate = computed(() => hasPermission(PERMISSIONS.USER_CREATE));
+const canUpdate = computed(() => hasPermission(PERMISSIONS.USER_UPDATE));
+const canDelete = computed(() => hasPermission(PERMISSIONS.USER_DELETE));
+
+const { message, modal } = AntdApp.useApp();
+
+const users = ref([]);
+const roles = ref([]);
+const devices = ref([]);
+const loading = ref(true);
+const loadingOptions = ref(false);
+const hasLoaded = ref(false);
+const error = ref("");
+
+const isModalOpen = ref(false);
+const editingUser = ref(null);
+const submitting = ref(false);
+const submitError = ref("");
+const deletingId = ref("");
+
+const currentUserId = computed(() => currentUser.value?.id || "");
+const isEditingSelf = computed(() =>
+  Boolean(editingUser.value && editingUser.value.id === currentUserId.value),
+);
+
+async function fetchUsers() {
+  loading.value = true;
+  error.value = "";
+
+  try {
+    const result = await getUsers();
+    users.value = result.data || [];
+    hasLoaded.value = true;
+  } catch (err) {
+    error.value = errorMessage(err);
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function fetchAssignmentOptions() {
+  const canReadRoles = hasPermission(PERMISSIONS.ROLE_READ);
+  const canReadDevices = hasPermission(PERMISSIONS.DEVICE_READ);
+
+  if (!canReadRoles && !canReadDevices) return;
+
+  loadingOptions.value = true;
+  try {
+    const [rolesResult, devicesResult] = await Promise.all([
+      getRoles(),
+      getDevices(),
+    ]);
+
+    // console.log("Roles result:", rolesResult);
+    // console.log("Devices result:", devicesResult);
+
+    if (rolesResult.success) {
+      roles.value = rolesResult.data || [];
+    } else {
+      message.error(
+        `Không thể tải danh sách vai trò: ${errorMessage(rolesResult.reason)}`,
+      );
+    }
+
+    if (devicesResult.success) {
+      devices.value = devicesResult.data || [];
+    } else {
+      message.error(
+        `Không thể tải danh sách camera: ${errorMessage(devicesResult.reason)}`,
+      );
+    }
+  } finally {
+    loadingOptions.value = false;
+  }
+}
+
+function openCreateModal() {
+  editingUser.value = null;
+  submitError.value = "";
+  isModalOpen.value = true;
+  fetchAssignmentOptions();
+}
+
+function openEditModal(targetUser) {
+  editingUser.value = targetUser;
+  submitError.value = "";
+  isModalOpen.value = true;
+  fetchAssignmentOptions();
+}
+
+function closeModal() {
+  isModalOpen.value = false;
+  editingUser.value = null;
+  submitError.value = "";
+}
+
+async function handleSubmitUser(payload) {
+  submitting.value = true;
+  submitError.value = "";
+  const isEdit = Boolean(editingUser.value);
+
+  try {
+    if (isEdit) {
+      await updateUser(editingUser.value.id, payload);
+    } else {
+      await createUser(payload);
+    }
+
+    closeModal();
+    message.success(
+      isEdit ? "Cập nhật người dùng thành công" : "Thêm người dùng thành công",
+    );
+    await refreshUser(); //Cap nhat thong tin tai khoan hien tai truoc khi fetch lai danh sach nguoi dung
+    await fetchUsers();
+  } catch (err) {
+    submitError.value = errorMessage(err);
+  } finally {
+    submitting.value = false;
+  }
+}
+
+function handleDeleteUser(targetUser) {
+  modal.confirm({
+    title: "Xác nhận xóa người dùng",
+    content: `Bạn có chắc chắn muốn xóa tài khoản "${targetUser.username}" không?`,
+    okText: "Xóa",
+    okType: "danger",
+    cancelText: "Hủy",
+    async onOk() {
+      deletingId.value = targetUser.id;
+      try {
+        await deleteUser(targetUser.id);
+        message.success("Xóa người dùng thành công");
+        await fetchUsers();
+      } catch (err) {
+        message.error(errorMessage(err));
+      } finally {
+        deletingId.value = "";
+      }
+    },
+  });
+}
+
+onMounted(() => {
+  fetchUsers();
+});
+</script>
+
+<template>
+  <section class="user-page">
+    <div class="page-header">
+      <h1>Quản lý người dùng</h1>
+
+      <a-space wrap>
+        <a-button :loading="loading" @click="fetchUsers">
+          <template #icon><ReloadOutlined /></template>
+          Làm mới
+        </a-button>
+
+        <a-button v-if="canCreate" type="primary" @click="openCreateModal">
+          <template #icon><PlusOutlined /></template>
+          Thêm người dùng
+        </a-button>
+      </a-space>
+    </div>
+
+    <AppStateBox
+      v-if="loading && !hasLoaded"
+      type="loading"
+      title="Đang tải danh sách người dùng..."
+      message="Vui lòng chờ trong giây lát."
+    />
+
+    <AppStateBox
+      v-else-if="error"
+      type="error"
+      title="Không thể tải danh sách người dùng"
+      :message="error"
+      action-text="Thử lại"
+      @action="fetchUsers"
+    />
+
+    <AppStateBox
+      v-else-if="users.length === 0"
+      type="empty"
+      title="Chưa có người dùng nào"
+      message="Nhấn nút 'Thêm người dùng' để tạo tài khoản mới."
+      :action-text="canCreate ? 'Thêm người dùng' : ''"
+      @action="openCreateModal"
+    />
+
+    <UserTable
+      v-else
+      :users="users"
+      :current-user-id="currentUserId"
+      :deleting-id="deletingId"
+      :loading="loading"
+      :can-update="canUpdate"
+      :can-delete="canDelete"
+      @edit="openEditModal"
+      @delete="handleDeleteUser"
+    />
+
+    <UserFormModal
+      :open="isModalOpen"
+      :user="editingUser"
+      :roles="roles"
+      :devices="devices"
+      :loading-options="loadingOptions"
+      :is-self="isEditingSelf"
+      :submitting="submitting"
+      :submit-error="submitError"
+      @close="closeModal"
+      @submit="handleSubmitUser"
+    />
+  </section>
+</template>
+
+<style scoped>
+.user-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+</style>
+
+===== router\index.js =====
+import { createRouter, createWebHistory } from "vue-router";
+
+import MainLayout from "../layouts/MainLayout.vue";
+
+import LoginView from "../modules/auth/views/LoginView.vue";
+
+import ForbiddenView from "../modules/auth/views/ForbiddenView.vue";
+
+import DeviceListView from "../modules/device/views/DeviceListView.vue";
+
+import DeviceDetailView from "../modules/device/views/DeviceDetailView.vue";
+
+import UserListView from "../modules/user/views/UserListView.vue";
+
+import RoleListView from "../modules/role/views/RoleListView.vue";
+
+import PermissionListView from "../modules/permission/views/PermissionListView.vue";
+
+import { useAuth } from "../modules/auth/composables/useAuth.js";
+import { PERMISSIONS } from "../constants/rbac.constants.js";
+
+const routes = [
+  {
+    path: "/login",
+    name: "login",
+    component: LoginView,
+    meta: {
+      guestOnly: true, // Chỉ cho phép truy cập nếu chưa đăng nhập
+    },
+  },
+  {
+    path: "/",
+    component: MainLayout,
+    meta: {
+      requiresAuth: true, // Yêu cầu đăng nhập để truy cập các route con
+    },
+    children: [
+      {
+        path: "",
+        redirect: useAuth().getDefaultRoute(), // Chuyển hướng đến route mặc định dựa trên quyền của user
+      },
+      {
+        path: "devices",
+        name: "device-list",
+        component: DeviceListView,
+        meta: {
+          permission: PERMISSIONS.DEVICE_READ, // Yêu cầu quyền DEVICE_READ để truy cập
+        },
+      },
+      {
+        path: "devices/:id",
+        name: "device-detail",
+        component: DeviceDetailView,
+        props: true, //chuyển id từ URL thành Prop của Component chi tiết
+        meta: {
+          permission: PERMISSIONS.DEVICE_READ, // Yêu cầu quyền DEVICE_READ để truy cập
+        },
+      },
+      {
+        path: "users",
+        name: "user-list",
+        component: UserListView,
+        meta: {
+          permission: PERMISSIONS.USER_READ, // Yêu cầu quyền USER_READ để truy cập
+        },
+      },
+      {
+        path: "roles",
+        name: "role-list",
+        component: RoleListView,
+        meta: {
+          permission: PERMISSIONS.ROLE_READ, // Yêu cầu quyền ROLE_READ để truy cập
+        },
+      },
+      {
+        path: "permissions",
+        name: "permission-list",
+        component: PermissionListView,
+        meta: {
+          permission: PERMISSIONS.PERMISSION_READ, // Yêu cầu quyền PERMISSION_READ để truy cập
+        },
+      },
+      {
+        path: "403",
+        name: "forbidden",
+        component: ForbiddenView,
+      },
+    ],
+  },
+];
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+});
+
+router.beforeEach(async (to) => {
+  const { isAuthenticated, ensureAuth, hasPermission, getDefaultRoute } =
+    useAuth();
+
+  if (to.meta.requiresAuth) {
+    if (!isAuthenticated.value) {
+      return { name: "login", query: { redirect: to.fullPath } }; // Chuyển hướng đến trang đăng nhập nếu chưa đăng nhập
+    }
+
+    const valid = await ensureAuth();
+    if (!valid) {
+      return { name: "login", query: { redirect: to.fullPath } }; // Chuyển hướng đến trang đăng nhập nếu token không hợp lệ
+    }
+
+    if (to.meta.permission && !hasPermission(to.meta.permission)) {
+      return { name: "forbidden" }; // Chuyển hướng đến trang 403 nếu không có quyền truy cập
+    }
+  }
+
+  if (to.meta.guestOnly && isAuthenticated.value) {
+    const valid = await ensureAuth();
+    if (valid) {
+      return getDefaultRoute(); // Chuyển hướng đến trang mặc định nếu đã đăng nhập
+    }
+  }
+});
+
+export default router;
+
+===== services\api.js =====
+import axios from "axios";
+
+//Khoi tao axios instance
+const api = axios.create({
+  baseURL: "/api", // Base URL cho tất cả các request
+  timeout: 10000, // Thời gian chờ tối đa cho request (10 giây)
+  headers: {
+    Accept: "application/json", // Chấp nhận dữ liệu JSON từ server
+  },
+});
+
+//Tu dong gan Bearer token vao moi request neu da dang nhap
+api.interceptors.request.use((config) => {
+  // Thêm token vào header Authorization nếu có
+  const token = localStorage.getItem("accessToken");
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+//Tu dong xu ly khi token het han hoac khong hop le (401)
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || "";
+
+    if (status === 401 && !requestUrl.includes("/auth/login")) {
+      // Nếu nhận được lỗi 401 và không phải là request đăng nhập, xóa token và thông tin người dùng
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("authUser");
+
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login"; // Chuyển hướng đến trang đăng nhập
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
+
+//Lay thon bao loi API
+export function errorMessage(error) {
+  const message = error.response?.data?.message;
+
+  if (typeof message === "string" && message) {
+    return message;
+  }
+
+  if (error.code === "ECONNABORTED") {
+    return "Yêu cầu vượt quá thời gian chờ.";
+  }
+
+  return "Không thể tải dữ liệu. Vui lòng thử lại.";
+}
+
+export default api;
+
+===== utils\date.util.js =====
+export function formatDateTime(value) {
+  if (!value) return "--";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "--";
+
+  return date.toLocaleString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
+===== App.vue =====
+<script setup>
+import viVN from "ant-design-vue/es/locale/vi_VN";
+
+const themeConfig = {
+  token: {
+    colorPrimary: "#2563eb",
+    borderRadius: 6,
+  },
+};
+</script>
+
+<template>
+  <a-config-provider :locale="viVN" :theme="themeConfig">
+    <a-app>
+      <RouterView />
+    </a-app>
+  </a-config-provider>
+</template>
+
+===== main.js =====
+import { createApp } from "vue";
+import Antd from "ant-design-vue";
+import "ant-design-vue/dist/reset.css";
+
+import App from "./App.vue";
+import router from "./router/index.js";
+import "./assets/styles/main.css";
+
+const app = createApp(App);
+app.use(router);
+app.use(Antd);
+app.mount("#app");
+

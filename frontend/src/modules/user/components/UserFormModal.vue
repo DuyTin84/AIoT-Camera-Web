@@ -307,7 +307,7 @@ async function handleSubmit() {
                 :disabled="
                   submitting ||
                   loadingOptions ||
-                  !deviceOptions.length === 0 ||
+                  deviceOptions.length === 0 ||
                   hasAdminRoleSelected
                 "
                 @click="selectAllDevices"

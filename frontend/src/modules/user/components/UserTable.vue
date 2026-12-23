@@ -1,7 +1,8 @@
 <script setup>
 import { formatDateTime } from "../../../utils/date.util.js";
+import { computed } from "vue";
 
-defineProps({
+const props = defineProps({
   users: {
     type: Array,
     default: () => [],
@@ -18,27 +19,47 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  canUpdate: {
+    type: Boolean,
+    default: false,
+  },
+  canDelete: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(["edit", "delete"]);
 
 const MAX_VISIBLE_DEVICES = 2;
 
-const columns = [
-  { title: "STT", key: "index", width: 65 },
-  { title: "Tên đăng nhập", dataIndex: "username", key: "username" },
-  { title: "Họ tên", dataIndex: "fullName", key: "fullName" },
-  { title: "Vai trò", dataIndex: "roles", key: "roles", width: 180 },
-  {
-    title: "Camera được giao",
-    dataIndex: "devices",
-    key: "devices",
-    width: 220,
-  },
-  { title: "Trạng thái", dataIndex: "isActive", key: "isActive", width: 130 },
-  { title: "Ngày tạo", dataIndex: "createdAt", key: "createdAt", width: 180 },
-  { title: "Thao tác", key: "actions", align: "center", width: 150 },
-];
+const columns = computed(() => {
+  const baseColumns = [
+    { title: "STT", key: "index", width: 65 },
+    { title: "Tên đăng nhập", dataIndex: "username", key: "username" },
+    { title: "Họ tên", dataIndex: "fullName", key: "fullName" },
+    { title: "Vai trò", dataIndex: "roles", key: "roles", width: 180 },
+    {
+      title: "Camera được giao",
+      dataIndex: "devices",
+      key: "devices",
+      width: 220,
+    },
+    { title: "Trạng thái", dataIndex: "isActive", key: "isActive", width: 130 },
+    { title: "Ngày tạo", dataIndex: "createdAt", key: "createdAt", width: 180 },
+  ];
+
+  if (props.canUpdate || props.canDelete) {
+    baseColumns.push({
+      title: "Thao tác",
+      key: "actions",
+      align: "center",
+      width: 150,
+    });
+  }
+
+  return baseColumns;
+});
 
 function isAdminUser(record) {
   return (record.roles || []).some((role) => role.code === "admin");
@@ -137,11 +158,16 @@ function isAdminUser(record) {
 
         <template v-else-if="column.key === 'actions'">
           <a-space>
-            <a-button size="small" @click="emit('edit', record)">
+            <a-button
+              v-if="canUpdate"
+              size="small"
+              @click="emit('edit', record)"
+            >
               Sửa
             </a-button>
 
             <a-tooltip
+              v-if="canDelete"
               :title="
                 record.id === currentUserId
                   ? 'Không thể xóa tài khoản đang đăng nhập'

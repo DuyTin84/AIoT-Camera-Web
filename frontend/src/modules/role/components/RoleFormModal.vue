@@ -209,7 +209,7 @@ async function handleSubmit() {
                 :disabled="
                   submitting ||
                   loadingPermissions ||
-                  !permissionOptions.length === 0
+                  permissionOptions.length === 0
                 "
                 @click="selectAllPermissions"
               >

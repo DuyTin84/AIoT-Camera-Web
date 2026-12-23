@@ -18,8 +18,15 @@ import AppStateBox from "../../../components/common/AppStateBox.vue";
 import UserTable from "../components/UserTable.vue";
 import UserFormModal from "../components/UserFormModal.vue";
 
+import { PERMISSIONS } from "../../../constants/rbac.constants.js";
+
+const { user: currentUser, hasPermission, refreshUser } = useAuth();
+
+const canCreate = computed(() => hasPermission(PERMISSIONS.USER_CREATE));
+const canUpdate = computed(() => hasPermission(PERMISSIONS.USER_UPDATE));
+const canDelete = computed(() => hasPermission(PERMISSIONS.USER_DELETE));
+
 const { message, modal } = AntdApp.useApp();
-const { user: currentUser } = useAuth();
 
 const users = ref([]);
 const roles = ref([]);
@@ -56,26 +63,31 @@ async function fetchUsers() {
 }
 
 async function fetchAssignmentOptions() {
+  const canReadRoles = hasPermission(PERMISSIONS.ROLE_READ);
+  const canReadDevices = hasPermission(PERMISSIONS.DEVICE_READ);
+
+  if (!canReadRoles && !canReadDevices) return;
+
   loadingOptions.value = true;
   try {
-    const [rolesResult, devicesResult] = await Promise.all([
-      getRoles(),
-      getDevices(),
+    const [rolesResult, devicesResult] = await Promise.allSettled([
+      canReadRoles ? getRoles() : Promise.resolve({ data: [] }),
+      canReadDevices ? getDevices() : Promise.resolve({ data: [] }),
     ]);
 
-    // console.log("Roles result:", rolesResult);
-    // console.log("Devices result:", devicesResult);
+    console.log("Roles result:", rolesResult.reason);
+    console.log("Devices result:", devicesResult.reason);
 
-    if (rolesResult.success) {
-      roles.value = rolesResult.data || [];
+    if (rolesResult.status === "fulfilled") {
+      roles.value = rolesResult.value.data || [];
     } else {
       message.error(
         `Không thể tải danh sách vai trò: ${errorMessage(rolesResult.reason)}`,
       );
     }
 
-    if (devicesResult.success) {
-      devices.value = devicesResult.data || [];
+    if (devicesResult.status === "fulfilled") {
+      devices.value = devicesResult.value.data || [];
     } else {
       message.error(
         `Không thể tải danh sách camera: ${errorMessage(devicesResult.reason)}`,
@@ -122,6 +134,7 @@ async function handleSubmitUser(payload) {
     message.success(
       isEdit ? "Cập nhật người dùng thành công" : "Thêm người dùng thành công",
     );
+    await refreshUser(); //Cap nhat thong tin tai khoan hien tai truoc khi fetch lai danh sach nguoi dung
     await fetchUsers();
   } catch (err) {
     submitError.value = errorMessage(err);
@@ -168,7 +181,7 @@ onMounted(() => {
           Làm mới
         </a-button>
 
-        <a-button type="primary" @click="openCreateModal">
+        <a-button v-if="canCreate" type="primary" @click="openCreateModal">
           <template #icon><PlusOutlined /></template>
           Thêm người dùng
         </a-button>
@@ -196,7 +209,7 @@ onMounted(() => {
       type="empty"
       title="Chưa có người dùng nào"
       message="Nhấn nút 'Thêm người dùng' để tạo tài khoản mới."
-      action-text="Thêm người dùng"
+      :action-text="canCreate ? 'Thêm người dùng' : ''"
       @action="openCreateModal"
     />
 
@@ -206,6 +219,8 @@ onMounted(() => {
       :current-user-id="currentUserId"
       :deleting-id="deletingId"
       :loading="loading"
+      :can-update="canUpdate"
+      :can-delete="canDelete"
       @edit="openEditModal"
       @delete="handleDeleteUser"
     />
