@@ -1,5 +1,6 @@
 import { ref, computed } from "vue";
-import { loginApi, getMeApi } from "../services/auth.api.js";
+import { loginApi, getMeApi, logoutApi } from "../services/auth.api.js";
+import { setAuthHandlers } from "../../../services/api.js";
 import { PERMISSIONS } from "../../../constants/rbac.constants.js";
 
 const ACCESS_TOKEN_KEY = "accessToken";
@@ -74,9 +75,24 @@ async function login(credentials) {
   return result.data;
 }
 
-function logout() {
-  clearAuth();
+async function logout() {
+  try {
+    await logoutApi();
+  } catch {
+    //// Vẫn xóa state phía client kể cả khi server không phản hồi
+  } finally {
+    clearAuth();
+  }
 }
+
+setAuthHandlers({
+  onRefresh: ({ accessToken, user: userData }) => {
+    setAuth(accessToken, userData);
+  },
+  onSessionExpired: () => {
+    clearAuth();
+  },
+});
 
 //Lay thong tin moi nhat cua user tu server va cap nhat vao state va localStorage
 async function refreshUser() {

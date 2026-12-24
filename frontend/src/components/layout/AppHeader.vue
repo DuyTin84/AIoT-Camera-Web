@@ -22,7 +22,7 @@ const router = useRouter();
 const { user, logout } = useAuth();
 
 async function handleLogout() {
-  logout();
+  await logout();
   await router.replace({ name: "login" });
   message.success("Đăng xuất thành công");
 }

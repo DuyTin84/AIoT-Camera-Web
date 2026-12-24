@@ -16,7 +16,7 @@ function goHome() {
 
 //Dang xuat khoi he thong va chuyen huong ve trang login
 async function handleLogout() {
-  logout();
+  await logout();
   await router.replace({ name: "login" });
 }
 </script>

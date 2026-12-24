@@ -1,11 +1,14 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { App as AntdApp } from "ant-design-vue";
 import { UserOutlined, LockOutlined } from "@ant-design/icons-vue";
+import { useI18n } from "vue-i18n";
 
 import { useAuth } from "../composables/useAuth.js";
 import { errorMessage } from "../../../services/api.js";
+
+const { t } = useI18n();
 
 const { message } = AntdApp.useApp();
 
@@ -20,6 +23,12 @@ const formState = reactive({
 
 const error = ref("");
 const submitting = ref(false);
+
+const sessionNotice = computed(() =>
+  route.query.reason === "session_expired" && !error.value
+    ? t("errors.AUTH_SESSION_EXPIRED")
+    : "",
+);
 
 const rules = {
   username: [
@@ -142,6 +151,14 @@ async function handleSubmit() {
             </template>
           </a-input-password>
         </a-form-item>
+
+        <a-alert
+          v-if="sessionNotice"
+          type="warning"
+          :message="sessionNotice"
+          show-icon
+          class="form-alert"
+        />
 
         <a-alert
           v-if="error"

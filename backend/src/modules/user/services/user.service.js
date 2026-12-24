@@ -14,6 +14,10 @@ const {
   ERROR_CODES,
 } = require("../../../constants/messages/error-codes.constants.js");
 
+const {
+  revokeAllUserSessions,
+} = require("../../auth/services/auth.service.js");
+
 const SALT_ROUNDS = 10;
 
 const USER_POPULATE = [
@@ -216,6 +220,9 @@ async function updateUser(id, payload, currentUserId) {
   }
 
   await user.save();
+  if (payload.isActive === false || payload.password) {
+    await revokeAllUserSessions(id);
+  }
   await user.populate(USER_POPULATE);
 
   return formatUser(user);
@@ -239,6 +246,7 @@ async function deleteUser(id, currentUserId) {
     );
   }
 
+  await revokeAllUserSessions(id);
   return formatUser(user);
 }
 

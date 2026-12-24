@@ -1,5 +1,7 @@
 const express = require("express");
 
+const cookieParser = require("cookie-parser");
+
 const requestId = require("./middlewares/request-id.middleware.js");
 
 const errorHandler = require("./middlewares/error-handler.middleware.js");
@@ -20,6 +22,7 @@ const app = express();
 //1. Middleware dung chung cho tat ca cac route
 app.use(requestId);
 app.use(express.json());
+app.use(cookieParser());
 
 //2. Dang ky cac router
 app.use("/api/devices", deviceRouter);
