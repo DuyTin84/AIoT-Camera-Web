@@ -69,6 +69,16 @@ class UnprocessableError extends AppError {
   }
 }
 
+class TooManyRequestsError extends AppError {
+  constructor(
+    message = "Too many requests",
+    errorCode = ERROR_CODES.TOO_MANY_REQUESTS,
+    params = {},
+  ) {
+    super(message, 429, errorCode, [], params);
+  }
+}
+
 module.exports = {
   AppError,
   BadRequestError,
@@ -77,4 +87,5 @@ module.exports = {
   UnauthorizedError,
   ForbiddenError,
   ConflictError,
+  TooManyRequestsError,
 };

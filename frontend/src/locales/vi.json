@@ -41,7 +41,9 @@
     "AUTH_REFRESH_TOKEN_INVALID": "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
     "AUTH_REFRESH_TOKEN_EXPIRED": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
     "AUTH_SESSION_REVOKED": "Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.",
-    "AUTH_SESSION_EXPIRED": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+    "AUTH_SESSION_EXPIRED": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "TOO_MANY_REQUESTS": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.",
+    "AUTH_TOO_MANY_LOGIN_ATTEMPTS": "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút."
   },
   "validation": {
     "any_required": "{field} là bắt buộc.",

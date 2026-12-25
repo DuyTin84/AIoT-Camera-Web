@@ -16,13 +16,17 @@ const roleRouter = require("./modules/role/routers/role.router.js");
 
 const permissionRouter = require("./modules/permission/routers/permission.router.js");
 
+const { apiLimiter } = require("./middlewares/rate-limit.middleware.js");
+
 const { NotFoundError } = require("./core/errors/index.js");
 
 const app = express();
+//app.set("trust proxy", 1);
 //1. Middleware dung chung cho tat ca cac route
 app.use(requestId);
 app.use(express.json());
 app.use(cookieParser());
+app.use("/api", apiLimiter); // Giới hạn số lượng request cho tất cả các route bắt đầu bằng /api
 
 //2. Dang ky cac router
 app.use("/api/devices", deviceRouter);

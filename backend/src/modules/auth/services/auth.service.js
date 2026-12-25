@@ -17,6 +17,7 @@ const {
   ERROR_CODES,
 } = require("../../../constants/messages/error-codes.constants.js");
 
+// Cấu hình populate lồng nhau: từ User -> lấy danh sách roleIds -> từ mỗi Role lấy danh sách permissionIds
 const AUTH_USER_POPULATE = [
   {
     path: "roleIds",
@@ -28,14 +29,20 @@ const AUTH_USER_POPULATE = [
   },
 ];
 
+//Băm token bằng thuật toán SHA-256 thành chuỗi hex
 function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+//Đổi thời hạn sống của refresh token từ ngày sang mili giây
 function getRefreshMaxAgeMs() {
   return env.jwt.refreshExpiresDays * 24 * 60 * 60 * 1000; // days -> ms
 }
 
+//  Chuẩn hóa dữ liệu User trước khi trả về client.
+// - Chuyển ObjectId sang string
+// - Gộp toàn bộ mã quyền (permission.code) từ nhiều role và loại bỏ trùng lặp bằng Set
+// - Loại bỏ các thông tin nhạy cảm (như passwordHash)
 function formatUser(user) {
   const populatedRoles = (user.roleIds || []).filter(Boolean);
 
@@ -66,6 +73,8 @@ function formatUser(user) {
   };
 }
 
+// Tạo Access Token (JWT thời hạn ngắn) gắn với userId và sessionId.
+// Payload gồm: sub (userId), sid (sessionId), type ("access").
 function signAccessToken(userId, sessionId) {
   if (!env.jwt.secret) {
     throw new Error("Missing JWT_SECRET in environment variables");
@@ -84,6 +93,8 @@ function signAccessToken(userId, sessionId) {
   );
 }
 
+// Tạo Refresh Token (JWT thời hạn dài) gắn với userId, sessionId và mã định danh duy nhất (jti).
+// jti đảm bảo mỗi lần ký sẽ ra một chuỗi token mới khác biệt hoàn toàn dù tạo trong cùng 1 giây.
 function signRefreshToken(userId, sessionId) {
   if (!env.jwt.refreshSecret) {
     throw new Error("Missing JWT_REFRESH_SECRET in environment variables");
@@ -103,6 +114,8 @@ function signRefreshToken(userId, sessionId) {
   );
 }
 
+// Giải mã và kiểm tra tính hợp lệ của Access Token.
+// Đảm bảo đúng chữ ký secret, chưa hết hạn, đúng loại token là "access" và có sid.
 function verifyAccessToken(token) {
   if (!env.jwt.secret) {
     throw new Error("Missing JWT_SECRET in environment variables");
@@ -110,6 +123,7 @@ function verifyAccessToken(token) {
 
   try {
     const payload = jwt.verify(token, env.jwt.secret);
+    // Chặn trường hợp đem Refresh Token hoặc token thiếu sessionId gửi như Access Token
     if (payload.type !== "access" || !payload.sid) {
       throw new UnauthorizedError(
         "Invalid token",
@@ -122,6 +136,7 @@ function verifyAccessToken(token) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
+    // Phân biệt riêng lỗi hết hạn để frontend biết đường gọi API refresh token
     if (error.name === "TokenExpiredError") {
       throw new UnauthorizedError(
         "Token has expired",
@@ -135,6 +150,8 @@ function verifyAccessToken(token) {
   }
 }
 
+// Giải mã và kiểm tra tính hợp lệ của Refresh Token.
+// Tương tự verifyAccessToken nhưng dùng refreshSecret và bắt buộc type === "refresh".
 function verifyRefreshToken(token) {
   if (!env.jwt.refreshSecret) {
     throw new Error("Missing JWT_REFRESH_SECRET in environment variables");
@@ -142,6 +159,7 @@ function verifyRefreshToken(token) {
 
   try {
     const payload = jwt.verify(token, env.jwt.refreshSecret);
+    // Chặn trường hợp đem Access Token hoặc token thiếu sessionId gửi như Refresh Token
     if (payload.type !== "refresh" || !payload.sid) {
       throw new UnauthorizedError(
         "Invalid refresh token",
@@ -166,6 +184,8 @@ function verifyRefreshToken(token) {
   }
 }
 
+// Kiểm tra xem phiên đăng nhập (Session) trong DB còn đang hoạt động hay không.
+// Dùng trong auth middleware để đảm bảo token chưa bị logout/thu hồi từ server.
 async function assertActiveSession(sessionId, userId) {
   if (!mongoose.Types.ObjectId.isValid(sessionId)) {
     throw new UnauthorizedError(
@@ -174,6 +194,7 @@ async function assertActiveSession(sessionId, userId) {
     );
   }
 
+  // .lean() trả về plain JS object
   const session = await Session.findOne({
     _id: sessionId,
     userId,
@@ -195,7 +216,8 @@ async function assertActiveSession(sessionId, userId) {
 
   return session;
 }
-
+// Lấy thông tin chi tiết hiện tại của user (kèm roles & permissions mới nhất).
+// Đồng thời chặn user đã bị xóa tài khoản (isActive = false).
 async function getCurrentUser(userId) {
   const user = await User.findById(userId).populate(AUTH_USER_POPULATE);
 
@@ -215,9 +237,17 @@ async function getCurrentUser(userId) {
   return formatUser(user);
 }
 
+/**
+ * Xử lý đăng nhập:
+ * 1. Kiểm tra username, trạng thái hoạt động và mật khẩu
+ * 2. Sinh sessionId mới + cặp Access/Refresh Token
+ * 3. Lưu phiên đăng nhập vào collection Session (chỉ lưu hash của refreshToken)
+ */
 async function login({ username, password }, meta = {}) {
+  // Chuẩn hóa username để tìm kiếm không phân biệt chữ hoa/thường và khoảng trắng thừa
   const normalizedUsername = username.trim().toLowerCase();
 
+  // .select("+passwordHash") ép Mongoose lấy trường passwordHash (thường bị ẩn bằng select: false)
   const user = await User.findOne({ username: normalizedUsername })
     .select("+passwordHash")
     .populate(AUTH_USER_POPULATE);
@@ -236,6 +266,7 @@ async function login({ username, password }, meta = {}) {
     );
   }
 
+  //Kiểm tra mật khẩu có khớp với hash trong DB hay không (bcrypt.compare trả về true/false)
   const isPasswordMatch = await bcrypt.compare(password, user.passwordHash);
 
   if (!isPasswordMatch) {
@@ -245,6 +276,7 @@ async function login({ username, password }, meta = {}) {
     );
   }
 
+  // Tạo trước sessionId để nhúng vào JWT và làm _id của Session document
   const sessionId = new mongoose.Types.ObjectId();
   const accessToken = signAccessToken(user._id, sessionId);
   const refreshToken = signRefreshToken(user._id, sessionId);
@@ -269,6 +301,11 @@ async function login({ username, password }, meta = {}) {
   };
 }
 
+/**
+ * Cấp lại cặp token mới từ Refresh Token cũ (Refresh Token Rotation).
+ * Có cơ chế bảo vệ chống đánh cắp token: nếu token gửi lên không khớp hash trong DB,
+ * toàn bộ session đó sẽ bị thu hồi ngay lập tức.
+ */
 async function refreshSession(refreshToken, meta = {}) {
   if (!refreshToken) {
     throw new UnauthorizedError(
@@ -298,6 +335,7 @@ async function refreshSession(refreshToken, meta = {}) {
     );
   }
 
+  // Phát hiện Refresh Token cũ bị dùng lại (hoặc bị giả mạo) -> khóa session ngay để bảo vệ tài khoản
   if (session.refreshTokenHash !== hashToken(refreshToken)) {
     session.revokedAt = new Date();
     await session.save();
@@ -309,10 +347,12 @@ async function refreshSession(refreshToken, meta = {}) {
 
   const user = await getCurrentUser(payload.sub);
 
+  // Xoay vòng token: phát hành cả access token mới lẫn refresh token mới
   const newAccessToken = signAccessToken(payload.sub, session._id);
   const newRefreshToken = signRefreshToken(payload.sub, session._id);
 
   session.refreshTokenHash = hashToken(newRefreshToken);
+  // Cập nhật thời hạn sống mới cho phiên đăng nhập
   session.expiresAt = new Date(Date.now() + getRefreshMaxAgeMs());
   session.lastUsedAt = new Date();
   if (meta.userAgent) session.userAgent = meta.userAgent;
@@ -328,6 +368,8 @@ async function refreshSession(refreshToken, meta = {}) {
   };
 }
 
+// Đăng xuất thiết bị hiện tại bằng cách đánh dấu revokedAt cho Session.
+// Ưu tiên thu hồi theo refreshToken; nếu không có thì thử lấy sid từ accessToken (kể cả đã hết hạn).
 async function logout({ refreshToken, accessToken } = {}) {
   const now = new Date();
 
@@ -341,6 +383,7 @@ async function logout({ refreshToken, accessToken } = {}) {
 
   if (accessToken && env.jwt.secret) {
     try {
+      // ignoreExpiration: true để user vẫn đăng xuất được ngay cả khi accessToken đã hết hạn
       const payload = jwt.verify(accessToken, env.jwt.secret, {
         ignoreExpiration: true,
       });
@@ -356,32 +399,13 @@ async function logout({ refreshToken, accessToken } = {}) {
   }
 }
 
+// Đăng xuất khỏi tất cả các thiết bị của một user (ví dụ khi đổi mật khẩu hoặc bị nghi lộ tài khoản).
 async function revokeAllUserSessions(userId) {
   await Session.updateMany(
     { userId, revokedAt: null },
     { $set: { revokedAt: new Date() } },
   );
 }
-
-// async function getCurrentUser(userId) {
-//   const user = await User.findById(userId).populate(AUTH_USER_POPULATE);
-
-//   if (!user) {
-//     throw new UnauthorizedError(
-//       "User not found",
-//       ERROR_CODES.AUTH_USER_NOT_FOUND,
-//     );
-//   }
-
-//   if (!user.isActive) {
-//     throw new ForbiddenError(
-//       "User account is inactive",
-//       ERROR_CODES.AUTH_ACCOUNT_INACTIVE,
-//     );
-//   }
-
-//   return formatUser(user);
-// }
 
 module.exports = {
   getRefreshMaxAgeMs,
